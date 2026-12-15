@@ -194,6 +194,8 @@ label{display:block;font-size:14px;font-weight:500;color:var(--mut);margin-botto
 .chip button{min-height:30px;padding:0 8px;border:0;background:none;color:var(--no);font-weight:700}
 .up{font-size:14px;min-height:40px;display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--az);color:#9fd0f5;border-radius:10px;padding:6px 12px;cursor:pointer;font-weight:500;margin:0}
 .up input{display:none}
+.up.cam{background:var(--az);border:1px solid var(--az);color:#fff}
+.upr{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .pg h3.s{font-size:20px;margin:30px 0 12px;padding-bottom:6px;border-bottom:2px solid var(--az)}
 .fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
 .fotos figure{margin:0;position:relative;border:1px solid var(--ln);border-radius:10px;overflow:hidden;aspect-ratio:4/3;background:var(--card)}
@@ -225,7 +227,7 @@ label{display:block;font-size:14px;font-weight:500;color:var(--mut);margin-botto
 </div>
 <div id="qs"></div>
 <h3 class="s">Fotos da filial</h3>
-<label class="up" id="fup"><input type="file" accept="image/*" multiple id="fin">+ Adicionar fotos</label>
+<div class="upr"><label class="up cam"><input type="file" accept="image/*" capture="environment" id="fcam">📷 Tirar foto agora</label><label class="up" id="fup"><input type="file" accept="image/*" multiple id="fin">🖼 Escolher da galeria</label></div>
 <div class="fotos" id="fotos"></div>
 <h3 class="s">Assinaturas</h3>
 <div class="fr" style="margin-bottom:14px">
@@ -478,7 +480,7 @@ async function criar(fil){
 }
 
 /* ---------- um relatório ---------- */
-$("#qs").innerHTML=Q.map((q,i)=>`<div class="q"><h4><i>${i+1}</i><span>${q[0]}</span></h4>${q[2]?"":`<div class="ops" role="group" aria-label="Situação da pergunta ${i+1}">${OPS.map(o=>`<button type="button" data-q="${i+1}" data-v="${o[0]}" aria-pressed="false">${o[1]}</button>`).join("")}</div>`}<textarea class="f" data-q="${i+1}" aria-label="Resposta da pergunta ${i+1}" placeholder="${q[2]?"Escreva as observações gerais":"Descreva o que foi verificado"}"></textarea>${q[1]?`<p class="dica">${q[1]}</p>`:""}<div class="ax"><span class="axl" data-q="${i+1}"></span><label class="up"><input type="file" data-q="${i+1}" multiple>+ Anexar arquivo</label></div></div>`).join("");
+$("#qs").innerHTML=Q.map((q,i)=>`<div class="q"><h4><i>${i+1}</i><span>${q[0]}</span></h4>${q[2]?"":`<div class="ops" role="group" aria-label="Situação da pergunta ${i+1}">${OPS.map(o=>`<button type="button" data-q="${i+1}" data-v="${o[0]}" aria-pressed="false">${o[1]}</button>`).join("")}</div>`}<textarea class="f" data-q="${i+1}" aria-label="Resposta da pergunta ${i+1}" placeholder="${q[2]?"Escreva as observações gerais":"Descreva o que foi verificado"}"></textarea>${q[1]?`<p class="dica">${q[1]}</p>`:""}<div class="ax"><span class="axl" data-q="${i+1}"></span><label class="up cam"><input type="file" data-q="${i+1}" accept="image/*" capture="environment">📷 Tirar foto</label><label class="up"><input type="file" data-q="${i+1}" multiple>📎 Anexar arquivo</label></div></div>`).join("");
 
 let R=null,RSIG=[],chUm=null,PEND={},SAVING=0,URLS={};
 const travado=()=>R&&R.status==="finalizado";
@@ -503,10 +505,12 @@ function recebe(row){
  R=novo;preencher();
 }
 async function assinarUrls(paths){
- const falta=paths.filter(p=>p&&!URLS[p]);if(!falta.length)return;
- const {data}=await sb.storage.from("anexos").createSignedUrls(falta,3600);
- for(const d of data||[])if(d.signedUrl)URLS[d.path]=d.signedUrl;
+ const agora=Date.now();const falta=[...new Set(paths.filter(p=>p&&(!URLS[p]||URLS[p].t<agora)))];if(!falta.length)return;
+ for(let i=0;i<falta.length;i+=50){const {data,error}=await sb.storage.from("anexos").createSignedUrls(falta.slice(i,i+50),3600);if(error)console.warn(error);for(const d of data||[])if(d.signedUrl)URLS[d.path]={u:d.signedUrl,t:agora+50*60e3}}
 }
+const UA=p=>(URLS[p]||{}).u||"";
+setInterval(()=>{if(R&&document.visibilityState==="visible")preencher()},10*60e3);
+document.addEventListener("visibilitychange",()=>{if(R&&document.visibilityState==="visible")preencher()});
 async function preencher(){
  if(!R)return;
  const a=document.activeElement,L=bloqueado();
@@ -520,8 +524,8 @@ async function preencher(){
  for(const u of document.querySelectorAll("#vUm .up"))u.classList.toggle("hide",L);
  const paths=[...Object.values(R.resp).flatMap(r=>(r&&r.ax||[]).map(x=>x.path)),...R.fotos.map(f=>f.path)];
  await assinarUrls(paths);
- for(const s of document.querySelectorAll("#vUm .axl")){const ax=(R.resp["q"+s.dataset.q]||{}).ax||[];s.innerHTML=ax.map((x,j)=>`<span class="chip"><a href="${esc(URLS[x.path]||"#")}" target="_blank" rel="noopener">${esc(x.nome)}</a>${L?"":`<button type="button" data-rq="${s.dataset.q}" data-j="${j}" aria-label="Remover anexo">×</button>`}</span>`).join("")}
- $("#fotos").innerHTML=R.fotos.map((f,j)=>`<figure><a href="${esc(URLS[f.path]||"#")}" target="_blank" rel="noopener"><img src="${esc(URLS[f.path]||"")}" alt="Foto da filial ${j+1}" loading="lazy"></a>${L?"":`<button type="button" data-rf="${j}" aria-label="Remover foto">×</button>`}</figure>`).join("")||`<p class="dica">Nenhuma foto adicionada.</p>`;
+ for(const s of document.querySelectorAll("#vUm .axl")){const ax=(R.resp["q"+s.dataset.q]||{}).ax||[];s.innerHTML=ax.map((x,j)=>`<span class="chip"><a href="${esc(UA(x.path)||"#")}" target="_blank" rel="noopener">${esc(x.nome)}</a>${L?"":`<button type="button" data-rq="${s.dataset.q}" data-j="${j}" aria-label="Remover anexo">×</button>`}</span>`).join("")}
+ $("#fotos").innerHTML=R.fotos.map((f,j)=>`<figure><a href="${esc(UA(f.path)||"#")}" target="_blank" rel="noopener"><img src="${esc(UA(f.path))}" alt="Foto da filial ${j+1}" loading="lazy"></a>${L?"":`<button type="button" data-rf="${j}" aria-label="Remover foto">×</button>`}</figure>`).join("")||`<p class="dica">Nenhuma foto adicionada.</p>`;
  $("#alt").textContent=(travado()?`Finalizado em ${fdt(R.finalizado_em)}${nomeDe(R.finalizado_por)?" por "+nomeDe(R.finalizado_por):""}. `:"")+`Última alteração em ${fdt(R.atualizado_em)}${nomeDe(R.atualizado_por)?" por "+nomeDe(R.atualizado_por):""}.`;
  renderAss();
 }
@@ -567,7 +571,7 @@ $("#vUm").addEventListener("change",async e=>{
  const el=e.target;if(!R||bloqueado())return;
  if(el.matches("select[data-h]")){R[el.dataset.h]=el.value;salvaCampo(el.dataset.h)}
  else if(el.matches("input[type=file][data-q]")){const n=el.dataset.q;await subir([...el.files],x=>{resp(n).ax=[...(resp(n).ax||[]),x];salvaQ(n)});el.value=""}
- else if(el.id==="fin"){await subir([...el.files],x=>{R.fotos=[...R.fotos,x];salvaFotos()});el.value=""}
+ else if(el.id==="fin"||el.id==="fcam"){await subir([...el.files],x=>{R.fotos=[...R.fotos,x];salvaFotos()});el.value=""}
 });
 async function subir(files,ok){
  for(const f of files){
