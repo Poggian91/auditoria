@@ -47,7 +47,7 @@ sec.id="vFro";sec.className="w pg hide";
 sec.innerHTML=`<a href="#inicio" class="vt">← Início</a>
 <h2>Frotas</h2>
 <p class="dica" style="max-width:760px">Situação atual de cada caminhão, conforme o último informe dos supervisores: quem está rodando, para onde, previsão de saída e de chegada, e quem está parado.</p>
-<nav class="tabs" id="fTabs"><a href="#frotas" data-t="frotas">Painel</a><a href="#frotas-informar" data-t="frotas-informar">Informar situação</a><a href="#frotas-placas" data-t="frotas-placas" id="fTabPl">Placas</a></nav>
+<nav class="tabs" id="fTabs"><a href="#frotas" data-t="frotas">Painel</a><a href="#frotas-informar" data-t="frotas-informar">Informar situação</a><a href="#frotas-placas" data-t="frotas-placas" id="fTabPl">Placas</a><a href="frota.html" style="background:#3d9be0;color:#fff;border-color:#3d9be0">📊 Painel completo e cargas</a></nav>
 <div id="fPainel"></div>
 <div id="fInf" class="hide"></div>
 <div id="fPl" class="hide"></div>`;
