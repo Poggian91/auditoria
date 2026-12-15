@@ -106,7 +106,7 @@ function render(){
  const OC=S.filter(x=>x.s.k==="oc");
  $("#alerta").innerHTML=OC.length?`<b>⚠ ${OC.length} caminh${OC.length>1?"ões ociosos":"ão ocioso"}, aguardando entregas:</b> ${OC.map(x=>`${esc(x.r.placa)} (${esc(x.r.filial)}, retorno previsto ${esc(fdt(fimRota(x.r)))})`).join(" · ")}`:"";$("#alerta").classList.toggle("hide",!OC.length);
  $("#kp").innerHTML=K2.map(([k,t])=>`<button type="button" class="${k}" data-k="${k}" aria-pressed="${FIL===k}"><b>${n(k)}</b><span>${t}</span></button>`).join("");
- const reg={};for(const x of S)if(x.r.situacao==="rodando"){const g=x.r.regiao||"Região não informada";reg[g]=(reg[g]||0)+1}
+ const reg={};for(const x of S)if(x.s.k==="ro"){const g=x.r.regiao||"Região não informada";reg[g]=(reg[g]||0)+1}
  $("#rg").innerHTML=Object.keys(reg).length?`<span><b>Em rota por região de destino:</b></span>`+Object.entries(reg).sort((a,b)=>b[1]-a[1]).map(([g,q])=>`<span>${esc(g)}: <b>${q}</b></span>`).join(""):"";
  const q=sem($("#busca").value.trim()),fil=$("#fil").value;
  const L=S.filter(x=>(!FIL||x.s.k===FIL)&&(!fil||x.r.filial===fil)&&(!q||sem([x.r.placa,x.r.motorista,x.r.motorista_cad,x.r.origem,x.r.destino,x.r.cidade,x.r.regiao].join(" ")).includes(q)));
