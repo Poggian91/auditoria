@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Informe da frota – Agroquima</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--card:rgba(22,33,54,.86);--card2:rgba(30,45,72,.9);--ln:rgba(140,160,190,.28);--mut:#c3cbd8;--az:#3d9be0;--ok:#2fb36a;--wa:#e0a321;--no:#e05a4f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:#fff;font:16px/1.5 Ubuntu,"Segoe UI",Tahoma,sans-serif;background:radial-gradient(1200px 600px at 50% -10%,#24406a 0%,transparent 70%),linear-gradient(180deg,#14233a,#0c1524) fixed}
+.w{max-width:720px;margin:0 auto;padding:0 16px 40px}
+header{text-align:center;padding:26px 0 18px}
+header img{width:150px;display:block;margin:0 auto 14px}
+h1{font-size:28px;margin:0 0 6px}
+header p{margin:0;color:var(--mut);text-align:justify;text-align-last:center}
+.box{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:18px;margin-bottom:14px}
+label{display:block;font-size:14px;font-weight:500;color:var(--mut);margin:0 0 4px}
+.f{width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--ln);border-radius:10px;background:rgba(8,15,28,.7);color:#fff;font:inherit;font-size:16px}
+select.f option{background:#14233a}
+textarea.f{min-height:90px;text-align:justify}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.c{margin-bottom:12px}
+button{font:inherit;font-size:16px;cursor:pointer;min-height:48px;border-radius:10px;border:1px solid var(--ln);background:var(--card2);color:#fff;padding:10px 16px;font-weight:500}
+button:focus-visible,.f:focus-visible{outline:3px solid var(--az);outline-offset:2px}
+.p{background:var(--az);border-color:var(--az);font-weight:700;width:100%}
+.sit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sit button{min-height:60px;font-size:16px;padding:6px}
+.sit button[aria-pressed=true][data-s=rodando]{background:#2b7fc0;border-color:#2b7fc0}
+.sit button[aria-pressed=true][data-s=parado]{background:var(--wa);border-color:var(--wa);color:#1b1300}
+.sit button[aria-pressed=true][data-s=manutencao]{background:var(--no);border-color:var(--no)}
+.dica{font-size:13px;color:var(--mut);margin:6px 0 0;text-align:justify}
+.reg{font-size:14px;color:#9fd0f5;margin-top:4px;min-height:20px}
+.err{background:rgba(224,90,79,.18);border:1px solid var(--no);border-radius:10px;padding:12px 14px;text-align:justify;margin-bottom:14px}
+.ok{text-align:center}
+.ok b{display:block;font-size:22px;margin-bottom:6px;color:#7fe0a5}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="w">
+<header><img id="logo" alt="Agroquima"><h1>Informe da frota</h1><p>Informe a situação atual do caminhão. Leva menos de um minuto.</p></header>
+<div id="erro" class="err hide"></div>
+<div id="carregando" class="box" style="text-align:center;color:var(--mut)">Carregando…</div>
+
+<form id="form" class="hide" autocomplete="off">
+<div class="box">
+<div class="c"><label for="nome">Seu nome (supervisor)</label><input class="f" id="nome" required maxlength="120" autocomplete="name"></div>
+<div class="g2">
+<div><label for="filial">Filial</label><select class="f" id="filial"></select></div>
+<div><label for="placa">Caminhão (placa)</label><select class="f" id="placa" required></select></div>
+</div>
+<p class="dica" id="info"></p>
+</div>
+
+<div class="box">
+<label>Situação do caminhão</label>
+<div class="sit">
+<button type="button" data-s="rodando" aria-pressed="false">Em rota</button>
+<button type="button" data-s="parado" aria-pressed="false">Parado</button>
+<button type="button" data-s="manutencao" aria-pressed="false">Manutenção</button>
+</div>
+<p class="dica" id="sdica">Escolha uma opção.</p>
+</div>
+
+<div class="box hide" id="bRota">
+<div class="g2">
+<div><label for="origem">Saindo de (cidade)</label><input class="f" id="origem" list="cidades" placeholder="Ex.: Araguaína/TO"><div class="reg" id="rOrig"></div></div>
+<div><label for="destino">Indo para (cidade)</label><input class="f" id="destino" list="cidades" placeholder="Ex.: São Geraldo do Araguaia/PA"><div class="reg" id="rDest"></div></div>
+</div>
+<div class="c" style="margin-top:12px"><label for="outras">Outras cidades de entrega nesta rota (opcional)</label><input class="f" id="outras" maxlength="300" placeholder="Ex.: Xambioá/TO, Piçarra/PA"></div>
+<div class="g2">
+<div><label for="saida">Previsão de saída</label><input class="f" id="saida" type="datetime-local"></div>
+<div><label for="chegada">Previsão de chegada no destino</label><input class="f" id="chegada" type="datetime-local"></div>
+<div><label for="retorno">Previsão de retorno à filial</label><input class="f" id="retorno" type="datetime-local"></div>
+</div>
+<p class="dica">Quando passar a previsão de retorno, o caminhão aparece no relatório como ocioso, aguardando novas entregas.</p>
+</div>
+
+<div class="box hide" id="bParado">
+<div class="c"><label for="local">Cidade onde o caminhão está</label><input class="f" id="local" list="cidades" placeholder="Ex.: Araguaína/TO"><div class="reg" id="rLocal"></div></div>
+<div><label for="saidap">Previsão de saída (se houver)</label><input class="f" id="saidap" type="datetime-local"></div>
+</div>
+
+<div class="box hide" id="bFim">
+<div class="c"><label for="motorista">Motorista</label><input class="f" id="motorista" maxlength="120"></div>
+<div class="c"><label for="obs" id="lobs">Observações (opcional)</label><textarea class="f" id="obs" maxlength="1000"></textarea></div>
+<button class="p" type="submit" id="env">Enviar informe</button>
+</div>
+</form>
+
+<div id="okbox" class="box ok hide"><b>Informe enviado!</b><p id="oktxt" style="margin:0 0 14px"></p><button class="p" type="button" id="outro">Informar outro caminhão</button></div>
+<datalist id="cidades"></datalist>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+<script>
+{
+document.getElementById("logo").src="data:image/png;base64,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";
+const sb=supabase.createClient("https://zpgmiyuybnlelwklyqym.supabase.co","sb_publishable_GukAjjyTHCxmQX_r-hYSig_9ASIDKys",{auth:{persistSession:false}});
+const K=new URLSearchParams(location.search).get("k")||"";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sem=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").trim();
+let CAM=[],SIT="",CID={},CIDOK=false;
+function erro(t){const e=$("#erro");e.textContent=t;e.classList.toggle("hide",!t)}
+try{$("#nome").value=localStorage.getItem("frota_nome")||""}catch{}
+
+/* cidades do Brasil (IBGE) */
+async function cidades(){
+ let lista=null;
+ try{const c=JSON.parse(localStorage.getItem("ibge_cid")||"null");if(c&&c.v===1)lista=c.l}catch{}
+ if(!lista){
+  try{const r=await fetch("https://servicodados.ibge.gov.br/api/v1/localidades/municipios?view=nivelado");const j=await r.json();
+   lista=j.map(m=>[m["municipio-nome"]+"/"+m["UF-sigla"],m["regiao-intermediaria-nome"]+" ("+m["UF-sigla"]+")"]);
+   try{localStorage.setItem("ibge_cid",JSON.stringify({v:1,l:lista}))}catch{}
+  }catch{lista=null}
+ }
+ if(!lista)return;
+ CIDOK=true;
+ for(const [n,r] of lista)CID[sem(n)]={n,r};
+ $("#cidades").innerHTML=lista.map(([n])=>`<option value="${esc(n)}">`).join("");
+}
+const acha=v=>CID[sem(v)]||null;
+function mostraReg(inp,out){const c=acha(inp.value);out.textContent=inp.value?(c?"Região: "+c.r:(CIDOK?"Cidade não encontrada. Escolha uma opção da lista.":"")):""}
+for(const [i,o] of [["#origem","#rOrig"],["#destino","#rDest"],["#local","#rLocal"]]){$(i).addEventListener("input",()=>mostraReg($(i),$(o)));$(i).addEventListener("change",()=>{const c=acha($(i).value);if(c)$(i).value=c.n;mostraReg($(i),$(o))})}
+
+/* caminhões */
+function montaPlacas(){
+ const f=$("#filial").value;
+ const l=CAM.filter(c=>!f||c.filial===f);
+ $("#placa").innerHTML=`<option value="">Selecione a placa</option>`+l.map(c=>`<option value="${esc(c.id)}">${esc(c.placa)} – ${esc(c.descricao)}${c.motorista?" – "+esc(c.motorista):""}</option>`).join("");
+ info();
+}
+function info(){const c=CAM.find(x=>x.id===$("#placa").value);$("#info").textContent=c?`${c.tipo} ${c.descricao} · ${c.filial}${c.motorista?" · Motorista cadastrado: "+c.motorista:""}`:"";if(c&&!$("#motorista").value)$("#motorista").value=c.motorista||""}
+$("#filial").addEventListener("change",montaPlacas);
+$("#placa").addEventListener("change",()=>{$("#motorista").value="";info()});
+
+document.querySelector(".sit").addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;SIT=b.dataset.s;
+ for(const x of document.querySelectorAll(".sit button"))x.setAttribute("aria-pressed",String(x===b));
+ $("#bRota").classList.toggle("hide",SIT!=="rodando");$("#bParado").classList.toggle("hide",SIT==="rodando");$("#bFim").classList.remove("hide");
+ $("#sdica").textContent=SIT==="rodando"?"Informe a rota da entrega: de onde saiu e para onde vai.":SIT==="parado"?"Informe onde o caminhão está parado e o motivo.":"Informe onde o caminhão está e o motivo da manutenção.";
+ $("#lobs").textContent=SIT==="rodando"?"Observações (opcional)":SIT==="parado"?"Motivo de estar parado":"Motivo da manutenção";
+});
+const iso=v=>v?new Date(v).toISOString():null;
+$("#form").addEventListener("submit",async e=>{
+ e.preventDefault();erro("");
+ const nome=$("#nome").value.trim(),cam=$("#placa").value;
+ if(!nome)return erro("Informe o seu nome.");
+ if(!cam)return erro("Selecione a placa do caminhão.");
+ if(!SIT)return erro("Escolha a situação do caminhão.");
+ let p={k:K,cam,sit:SIT,p_origem:"",p_destino:"",p_regiao:"",p_cidade:"",p_saida:null,p_chegada:null,p_retorno:null,p_motorista:$("#motorista").value.trim(),p_obs:$("#obs").value.trim(),p_informante:nome};
+ if(SIT==="rodando"){
+  const o=acha($("#origem").value),d=acha($("#destino").value);
+  if(!$("#origem").value.trim()||!$("#destino").value.trim())return erro("Informe a cidade de saída e a cidade de destino.");
+  if(CIDOK&&(!o||!d))return erro("Escolha a cidade de saída e a de destino na lista de cidades.");
+  if(!$("#saida").value||!$("#chegada").value)return erro("Informe a previsão de saída e a previsão de chegada.");
+  if(new Date($("#chegada").value)<new Date($("#saida").value))return erro("A previsão de chegada não pode ser antes da saída.");
+  if(!$("#retorno").value)return erro("Informe a previsão de retorno à filial.");
+  if(new Date($("#retorno").value)<new Date($("#chegada").value))return erro("A previsão de retorno não pode ser antes da chegada no destino.");
+  const outras=$("#outras").value.trim();
+  p.p_origem=o?o.n:$("#origem").value.trim();p.p_destino=d?d.n:$("#destino").value.trim();p.p_cidade=p.p_destino;p.p_regiao=d?d.r:"";
+  p.p_saida=iso($("#saida").value);p.p_chegada=iso($("#chegada").value);p.p_retorno=iso($("#retorno").value);
+  if(outras)p.p_obs=("Outras entregas: "+outras+(p.p_obs?" · "+p.p_obs:"")).slice(0,1000);
+ }else{
+  const l=acha($("#local").value);
+  if(!$("#local").value.trim())return erro("Informe a cidade onde o caminhão está.");
+  if(CIDOK&&!l)return erro("Escolha a cidade na lista de cidades.");
+  if(!p.p_obs)return erro(SIT==="parado"?"Informe o motivo de o caminhão estar parado.":"Informe o motivo da manutenção.");
+  p.p_cidade=l?l.n:$("#local").value.trim();p.p_regiao=l?l.r:"";p.p_saida=iso($("#saidap").value);
+ }
+ const b=$("#env");b.disabled=true;b.textContent="Enviando…";
+ const {error}=await sb.rpc("pub_informar",p);
+ b.disabled=false;b.textContent="Enviar informe";
+ if(error)return erro("Não foi possível enviar: "+error.message);
+ try{localStorage.setItem("frota_nome",nome)}catch{}
+ const c=CAM.find(x=>x.id===cam);
+ $("#oktxt").textContent=`Caminhão ${c?c.placa:""}: ${SIT==="rodando"?`em rota de ${p.p_origem} para ${p.p_destino}`:SIT==="parado"?`parado em ${p.p_cidade}`:`em manutenção em ${p.p_cidade}`}.`;
+ $("#form").classList.add("hide");$("#okbox").classList.remove("hide");scrollTo(0,0);
+});
+$("#outro").addEventListener("click",()=>{
+ const f=$("#filial").value;$("#form").reset();try{$("#nome").value=localStorage.getItem("frota_nome")||""}catch{}
+ $("#filial").value=f;montaPlacas();SIT="";for(const x of document.querySelectorAll(".sit button"))x.setAttribute("aria-pressed","false");
+ for(const id of ["#bRota","#bParado","#bFim"])$(id).classList.add("hide");for(const id of ["#rOrig","#rDest","#rLocal"])$(id).textContent="";
+ $("#okbox").classList.add("hide");$("#form").classList.remove("hide");scrollTo(0,0);
+});
+
+(async()=>{
+ if(K.length<32){$("#carregando").classList.add("hide");return erro("Link incompleto. Peça o link correto ao administrador.")}
+ cidades();
+ const {data,error}=await sb.rpc("pub_placas",{k:K});
+ $("#carregando").classList.add("hide");
+ if(error)return erro(/inválido|desativado/i.test(error.message)?"Este link não é mais válido. Peça o link atualizado ao administrador.":"Não foi possível carregar: "+error.message);
+ CAM=data||[];
+ const fs=[...new Set(CAM.map(c=>c.filial))];
+ $("#filial").innerHTML=`<option value="">Todas as filiais</option>`+fs.map(f=>`<option>${esc(f)}</option>`).join("");
+ montaPlacas();$("#form").classList.remove("hide");
+})();
+}
+</script>
+</body>
+</html>
