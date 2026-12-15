@@ -384,6 +384,7 @@ addEventListener("hashchange",()=>{msg("");rota();scrollTo(0,0)});
 /* ---------- início ---------- */
 function montaInicio(){
  const cs=MODULOS.filter(m=>temMod(m.id)).map(m=>`<a class="c" href="${m.h}"><span class="i" aria-hidden="true">${m.i}</span><b>${esc(m.t)}</b><p>${esc(m.d)}</p></a>`);
+ if(temMod("frotas"))cs.push(`<a class="c" href="frota.html"><span class="i" aria-hidden="true">📊</span><b>Painel da frota e cargas</b><p>Painel completo: mapa, situação dos caminhões, toneladas e viagens por período e por filial.</p></a>`);
  if(ehAdmin())cs.push(`<a class="c" href="#admin"><span class="i" aria-hidden="true">🔐</span><b>Administração</b><p>Cadastrar usuários, redefinir senhas e escolher o que cada pessoa pode acessar.</p></a>`);
  $("#cards").innerHTML=cs.length?cs.join(""):`<div class="vz">Nenhum painel liberado para o seu usuário ainda. Fale com o administrador.</div>`;
 }
