@@ -77,6 +77,7 @@ button:focus-visible,.f:focus-visible{outline:3px solid var(--az);outline-offset
 <div><label for="origem">Saindo de (cidade)</label><input class="f" id="origem" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Ex.: Araguaína/TO"><div class="res hide" id="res_origem"></div><div class="reg" id="rOrig"></div></div>
 <div><label for="destino">Indo para (cidade)</label><input class="f" id="destino" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Ex.: São Geraldo do Araguaia/PA"><div class="res hide" id="res_destino"></div><div class="reg" id="rDest"></div></div>
 </div>
+<div class="c" style="margin-top:12px"><label for="ton">Toneladas carregadas nesta viagem</label><input class="f" id="ton" inputmode="decimal" autocomplete="off" placeholder="Ex.: 32,5" maxlength="8"><p class="dica">Use vírgula para as casas decimais. Ex.: 28,75</p></div>
 <div class="c" style="margin-top:12px"><label for="outras">Outras cidades de entrega nesta rota (opcional)</label><input class="f" id="outras" maxlength="300" placeholder="Ex.: Xambioá/TO, Piçarra/PA"></div>
 <div class="g2">
 <div><label for="saida">Previsão de saída</label><input class="f" id="saida" type="datetime-local"></div>
@@ -166,7 +167,7 @@ $("#form").addEventListener("submit",async e=>{
  if(!nome)return erro("Informe o seu nome.");
  if(!cam)return erro("Digite a placa e toque no caminhão certo na lista.");
  if(!SIT)return erro("Escolha a situação do caminhão.");
- let p={k:K,cam,sit:SIT,p_origem:"",p_destino:"",p_regiao:"",p_cidade:"",p_saida:null,p_chegada:null,p_retorno:null,p_motorista:$("#motorista").value.trim(),p_obs:$("#obs").value.trim(),p_informante:nome};
+ let p={k:K,cam,sit:SIT,p_origem:"",p_destino:"",p_regiao:"",p_cidade:"",p_saida:null,p_chegada:null,p_retorno:null,p_motorista:$("#motorista").value.trim(),p_obs:$("#obs").value.trim(),p_informante:nome,p_toneladas:null};
  if(SIT==="rodando"){
   const o=acha($("#origem").value),d=acha($("#destino").value);
   if(!$("#origem").value.trim()||!$("#destino").value.trim())return erro("Informe a cidade de saída e a cidade de destino.");
@@ -175,6 +176,10 @@ $("#form").addEventListener("submit",async e=>{
   if(new Date($("#chegada").value)<new Date($("#saida").value))return erro("A previsão de chegada não pode ser antes da saída.");
   if(!$("#retorno").value)return erro("Informe a previsão de retorno à filial.");
   if(new Date($("#retorno").value)<new Date($("#chegada").value))return erro("A previsão de retorno não pode ser antes da chegada no destino.");
+  const tr=$("#ton").value.trim().replace(/\s/g,"");const tv=tr.includes(",")?tr.replace(/\./g,"").replace(",","."):tr;const ton=Number(tv);
+  if(!tv||!isFinite(ton)||ton<=0)return erro("Informe as toneladas carregadas (ex.: 32,5).");
+  if(ton>200)return erro("Confira as toneladas: o valor parece alto demais.");
+  p.p_toneladas=Math.round(ton*100)/100;
   const outras=$("#outras").value.trim();
   p.p_origem=o?o.n:$("#origem").value.trim();p.p_destino=d?d.n:$("#destino").value.trim();p.p_cidade=p.p_destino;p.p_regiao=d?d.r:"";
   p.p_saida=iso($("#saida").value);p.p_chegada=iso($("#chegada").value);p.p_retorno=iso($("#retorno").value);
@@ -192,7 +197,7 @@ $("#form").addEventListener("submit",async e=>{
  if(error)return erro("Não foi possível enviar: "+error.message);
  try{localStorage.setItem("frota_nome",nome)}catch{}
  const c=CAM.find(x=>x.id===cam);
- $("#oktxt").textContent=`Caminhão ${c?c.placa:""}: ${SIT==="rodando"?`em rota de ${p.p_origem} para ${p.p_destino}`:SIT==="parado"?`parado em ${p.p_cidade}`:`em manutenção em ${p.p_cidade}`}.`;
+ $("#oktxt").textContent=`Caminhão ${c?c.placa:""}: ${SIT==="rodando"?`em rota de ${p.p_origem} para ${p.p_destino}, com ${String(p.p_toneladas).replace(".",",")} t`:SIT==="parado"?`parado em ${p.p_cidade}`:`em manutenção em ${p.p_cidade}`}.`;
  $("#form").classList.add("hide");$("#okbox").classList.remove("hide");scrollTo(0,0);
 });
 $("#outro").addEventListener("click",()=>{
