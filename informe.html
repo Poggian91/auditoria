@@ -32,6 +32,15 @@ button:focus-visible,.f:focus-visible{outline:3px solid var(--az);outline-offset
 .sit button[aria-pressed=true][data-s=parado]{background:var(--wa);border-color:var(--wa);color:#1b1300}
 .sit button[aria-pressed=true][data-s=manutencao]{background:var(--no);border-color:var(--no)}
 .dica{font-size:13px;color:var(--mut);margin:6px 0 0;text-align:justify}
+.ac{position:relative}
+.res{margin-top:6px;border:1px solid var(--ln);border-radius:10px;background:#101c2e;max-height:320px;overflow-y:auto}
+.res button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--ln);border-radius:0;background:none;min-height:52px;padding:10px 12px;font-weight:400}
+.res button:last-child{border-bottom:0}
+.res button b{font-size:17px}
+.res button small{display:block;color:var(--mut);font-size:13px}
+.res button:active,.res button:hover{background:rgba(61,155,224,.2)}
+.res p{margin:0;padding:12px;color:var(--mut);font-size:14px}
+.sel{background:rgba(47,179,106,.15);border:1px solid var(--ok);border-radius:10px;padding:10px 12px;margin-top:8px;font-size:15px;text-align:justify}
 .reg{font-size:14px;color:#9fd0f5;margin-top:4px;min-height:20px}
 .err{background:rgba(224,90,79,.18);border:1px solid var(--no);border-radius:10px;padding:12px 14px;text-align:justify;margin-bottom:14px}
 .ok{text-align:center}
@@ -49,10 +58,7 @@ button:focus-visible,.f:focus-visible{outline:3px solid var(--az);outline-offset
 <form id="form" class="hide" autocomplete="off">
 <div class="box">
 <div class="c"><label for="nome">Seu nome (supervisor)</label><input class="f" id="nome" required maxlength="120" autocomplete="name"></div>
-<div class="g2">
-<div><label for="filial">Filial</label><select class="f" id="filial"></select></div>
-<div><label for="placa">Caminhão (placa)</label><select class="f" id="placa" required></select></div>
-</div>
+<div class="ac"><label for="busca">Caminhão: digite a placa, a filial ou o motorista</label><input class="f" id="busca" type="search" placeholder="Ex.: TFX6E92, Araguaína ou Edivaldo" autocomplete="off" autocorrect="off" spellcheck="false"><input type="hidden" id="placa"><div class="res hide" id="resPlaca"></div></div>
 <p class="dica" id="info"></p>
 </div>
 
@@ -68,8 +74,8 @@ button:focus-visible,.f:focus-visible{outline:3px solid var(--az);outline-offset
 
 <div class="box hide" id="bRota">
 <div class="g2">
-<div><label for="origem">Saindo de (cidade)</label><input class="f" id="origem" list="cidades" placeholder="Ex.: Araguaína/TO"><div class="reg" id="rOrig"></div></div>
-<div><label for="destino">Indo para (cidade)</label><input class="f" id="destino" list="cidades" placeholder="Ex.: São Geraldo do Araguaia/PA"><div class="reg" id="rDest"></div></div>
+<div><label for="origem">Saindo de (cidade)</label><input class="f" id="origem" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Ex.: Araguaína/TO"><div class="res hide" id="res_origem"></div><div class="reg" id="rOrig"></div></div>
+<div><label for="destino">Indo para (cidade)</label><input class="f" id="destino" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Ex.: São Geraldo do Araguaia/PA"><div class="res hide" id="res_destino"></div><div class="reg" id="rDest"></div></div>
 </div>
 <div class="c" style="margin-top:12px"><label for="outras">Outras cidades de entrega nesta rota (opcional)</label><input class="f" id="outras" maxlength="300" placeholder="Ex.: Xambioá/TO, Piçarra/PA"></div>
 <div class="g2">
@@ -81,7 +87,7 @@ button:focus-visible,.f:focus-visible{outline:3px solid var(--az);outline-offset
 </div>
 
 <div class="box hide" id="bParado">
-<div class="c"><label for="local">Cidade onde o caminhão está</label><input class="f" id="local" list="cidades" placeholder="Ex.: Araguaína/TO"><div class="reg" id="rLocal"></div></div>
+<div class="c"><label for="local">Cidade onde o caminhão está</label><input class="f" id="local" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Ex.: Araguaína/TO"><div class="res hide" id="res_local"></div><div class="reg" id="rLocal"></div></div>
 <div><label for="saidap">Previsão de saída (se houver)</label><input class="f" id="saidap" type="datetime-local"></div>
 </div>
 
@@ -93,7 +99,6 @@ button:focus-visible,.f:focus-visible{outline:3px solid var(--az);outline-offset
 </form>
 
 <div id="okbox" class="box ok hide"><b>Informe enviado!</b><p id="oktxt" style="margin:0 0 14px"></p><button class="p" type="button" id="outro">Informar outro caminhão</button></div>
-<datalist id="cidades"></datalist>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
@@ -105,7 +110,7 @@ const K=new URLSearchParams(location.search).get("k")||"";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const sem=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").trim();
-let CAM=[],SIT="",CID={},CIDOK=false;
+let CAM=[],SIT="",CID={},CIDOK=false,LISTA=[];
 function erro(t){const e=$("#erro");e.textContent=t;e.classList.toggle("hide",!t)}
 try{$("#nome").value=localStorage.getItem("frota_nome")||""}catch{}
 
@@ -120,24 +125,32 @@ async function cidades(){
   }catch{lista=null}
  }
  if(!lista)return;
- CIDOK=true;
- for(const [n,r] of lista)CID[sem(n)]={n,r};
- $("#cidades").innerHTML=lista.map(([n])=>`<option value="${esc(n)}">`).join("");
+ CIDOK=true;LISTA=lista.map(([n,r])=>({n,r,s:sem(n)}));
+ for(const c of LISTA)CID[c.s]={n:c.n,r:c.r};
 }
+/* lista de sugestões que funciona em qualquer celular */
+function sugere(inp,box,busca,linha,escolhe){
+ const fecha=()=>{box.classList.add("hide");box.innerHTML=""};
+ inp.addEventListener("input",()=>{
+  const q=inp.value.trim();if(q.length<2){fecha();return}
+  const it=busca(q);
+  box.innerHTML=it.length?it.map((x,i)=>`<button type="button" data-i="${i}">${linha(x)}</button>`).join(""):`<p>Nada encontrado.</p>`;
+  box.classList.remove("hide");box._it=it;
+ });
+ box.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;escolhe(box._it[+b.dataset.i]);fecha()});
+ inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&box._it&&box._it.length&&!box.classList.contains("hide")){e.preventDefault();escolhe(box._it[0]);fecha()}});
+}
+const buscaCidade=q=>{const s=sem(q);const a=[],b=[];for(const c of LISTA){if(c.s.startsWith(s))a.push(c);else if(c.s.includes(s))b.push(c);if(a.length>=8)break}return a.concat(b).slice(0,8)};
 const acha=v=>CID[sem(v)]||null;
 function mostraReg(inp,out){const c=acha(inp.value);out.textContent=inp.value?(c?"Região: "+c.r:(CIDOK?"Cidade não encontrada. Escolha uma opção da lista.":"")):""}
-for(const [i,o] of [["#origem","#rOrig"],["#destino","#rDest"],["#local","#rLocal"]]){$(i).addEventListener("input",()=>mostraReg($(i),$(o)));$(i).addEventListener("change",()=>{const c=acha($(i).value);if(c)$(i).value=c.n;mostraReg($(i),$(o))})}
+for(const [i,o] of [["origem","#rOrig"],["destino","#rDest"],["local","#rLocal"]]){const inp=$("#"+i);inp.addEventListener("input",()=>mostraReg(inp,$(o)));sugere(inp,$("#res_"+i),buscaCidade,c=>`<b>${esc(c.n)}</b><small>${esc(c.r)}</small>`,c=>{inp.value=c.n;mostraReg(inp,$(o))})}
 
 /* caminhões */
-function montaPlacas(){
- const f=$("#filial").value;
- const l=CAM.filter(c=>!f||c.filial===f);
- $("#placa").innerHTML=`<option value="">Selecione a placa</option>`+l.map(c=>`<option value="${esc(c.id)}">${esc(c.placa)} – ${esc(c.descricao)}${c.motorista?" – "+esc(c.motorista):""}</option>`).join("");
- info();
-}
-function info(){const c=CAM.find(x=>x.id===$("#placa").value);$("#info").textContent=c?`${c.tipo} ${c.descricao} · ${c.filial}${c.motorista?" · Motorista cadastrado: "+c.motorista:""}`:"";if(c&&!$("#motorista").value)$("#motorista").value=c.motorista||""}
-$("#filial").addEventListener("change",montaPlacas);
-$("#placa").addEventListener("change",()=>{$("#motorista").value="";info()});
+const sp=s=>sem(s).replace(/[^a-z0-9]/g,"");
+const buscaPlaca=q=>{const s=sem(q),p=sp(q);return CAM.filter(c=>sp(c.placa).includes(p)&&p.length>=2||sem(c.filial+" "+c.motorista+" "+c.descricao).includes(s)).slice(0,10)};
+function info(){const c=CAM.find(x=>x.id===$("#placa").value);$("#info").innerHTML=c?`<div class="sel">Selecionado: <b>${esc(c.placa)}</b> – ${esc(c.tipo)} ${esc(c.descricao)}<br>${esc(c.filial)}${c.motorista?" · Motorista: "+esc(c.motorista):""}</div>`:"";if(c)$("#motorista").value=c.motorista||""}
+sugere($("#busca"),$("#resPlaca"),buscaPlaca,c=>`<b>${esc(c.placa)}</b><small>${esc(c.filial)} · ${esc(c.descricao)}${c.motorista?" · "+esc(c.motorista):""}</small>`,c=>{$("#placa").value=c.id;$("#busca").value=c.placa;info()});
+$("#busca").addEventListener("input",()=>{const c=CAM.find(x=>x.id===$("#placa").value);if(!c||sp($("#busca").value)!==sp(c.placa)){$("#placa").value="";info()}});
 
 document.querySelector(".sit").addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b)return;SIT=b.dataset.s;
@@ -151,7 +164,7 @@ $("#form").addEventListener("submit",async e=>{
  e.preventDefault();erro("");
  const nome=$("#nome").value.trim(),cam=$("#placa").value;
  if(!nome)return erro("Informe o seu nome.");
- if(!cam)return erro("Selecione a placa do caminhão.");
+ if(!cam)return erro("Digite a placa e toque no caminhão certo na lista.");
  if(!SIT)return erro("Escolha a situação do caminhão.");
  let p={k:K,cam,sit:SIT,p_origem:"",p_destino:"",p_regiao:"",p_cidade:"",p_saida:null,p_chegada:null,p_retorno:null,p_motorista:$("#motorista").value.trim(),p_obs:$("#obs").value.trim(),p_informante:nome};
  if(SIT==="rodando"){
@@ -183,8 +196,8 @@ $("#form").addEventListener("submit",async e=>{
  $("#form").classList.add("hide");$("#okbox").classList.remove("hide");scrollTo(0,0);
 });
 $("#outro").addEventListener("click",()=>{
- const f=$("#filial").value;$("#form").reset();try{$("#nome").value=localStorage.getItem("frota_nome")||""}catch{}
- $("#filial").value=f;montaPlacas();SIT="";for(const x of document.querySelectorAll(".sit button"))x.setAttribute("aria-pressed","false");
+ $("#form").reset();$("#placa").value="";info();try{$("#nome").value=localStorage.getItem("frota_nome")||""}catch{}
+ SIT="";for(const x of document.querySelectorAll(".sit button"))x.setAttribute("aria-pressed","false");
  for(const id of ["#bRota","#bParado","#bFim"])$(id).classList.add("hide");for(const id of ["#rOrig","#rDest","#rLocal"])$(id).textContent="";
  $("#okbox").classList.add("hide");$("#form").classList.remove("hide");scrollTo(0,0);
 });
@@ -196,9 +209,7 @@ $("#outro").addEventListener("click",()=>{
  $("#carregando").classList.add("hide");
  if(error)return erro(/inválido|desativado/i.test(error.message)?"Este link não é mais válido. Peça o link atualizado ao administrador.":"Não foi possível carregar: "+error.message);
  CAM=data||[];
- const fs=[...new Set(CAM.map(c=>c.filial))];
- $("#filial").innerHTML=`<option value="">Todas as filiais</option>`+fs.map(f=>`<option>${esc(f)}</option>`).join("");
- montaPlacas();$("#form").classList.remove("hide");
+ $("#form").classList.remove("hide");
 })();
 }
 </script>
