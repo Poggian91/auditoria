@@ -368,6 +368,7 @@ function mostra(v){for(const x of VIEWS)$("#"+x).classList.toggle("hide",x!==v)}
 function rota(){
  if(!ME)return;
  const h=location.hash.slice(1)||"inicio";
+ if(window.APP_ROTA&&APP_ROTA(h)){sairRel();return}
  if(h.startsWith("rel-")){if(!temMod("relatorio_visita"))return negado();mostra("vUm");abrirRel(h.slice(4));return}
  sairRel();
  if(h==="admin"){if(!ehAdmin())return negado();mostra("vAdmin");montaAdmin();return}
@@ -542,6 +543,7 @@ function renderAss(){
 }
 
 /* salvamento */
+ window.APP={sb,esc,fd,fdt,msg,confirma,FILIAIS,MODULOS,VIEWS,temMod,ehAdmin,podeEditar,nomeDe,mostra};
 function sv(t){$("#sv").textContent=t}
 function agenda(k,fn){clearTimeout((PEND[k]||{}).t);PEND[k]={t:setTimeout(()=>roda(k),700),fn};sv("Salvando…")}
 async function roda(k){
@@ -607,5 +609,6 @@ $("#vUm").addEventListener("click",async e=>{
 });
 }
 </script>
+<script src="frotas.js"></script>
 </body>
 </html>
