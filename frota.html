@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Relatório da frota – Agroquima</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--card:rgba(22,33,54,.86);--ln:rgba(140,160,190,.28);--mut:#c3cbd8;--az:#3d9be0;--wa:#e0a321;--no:#e05a4f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:#fff;font:15px/1.5 Ubuntu,"Segoe UI",Tahoma,sans-serif;background:radial-gradient(1200px 600px at 50% -10%,#24406a 0%,transparent 70%),linear-gradient(180deg,#14233a,#0c1524) fixed}
+.w{max-width:1200px;margin:0 auto;padding:0 16px 40px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:22px 0 16px}
+header img{height:46px}
+h1{font-size:26px;margin:0}
+.sub{color:var(--mut);margin:2px 0 0;font-size:14px}
+.ac{display:flex;flex-wrap:wrap;gap:8px}
+button,select,input{font:inherit;font-size:15px;color:#fff}
+button{cursor:pointer;min-height:42px;border-radius:10px;border:1px solid var(--ln);background:rgba(30,45,72,.9);padding:8px 14px;font-weight:500}
+.p{background:var(--az);border-color:var(--az);font-weight:700}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:4px 0 16px}
+.kp button{text-align:left;background:var(--card);border-radius:12px;padding:12px 14px;min-height:auto}
+.kp button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 1px #fff inset}
+.kp b{display:block;font-size:30px;line-height:1.1}
+.kp span{font-size:14px;color:var(--mut);font-weight:400}
+.kp .ro b{color:#7cc4f5}.kp .oc b{color:#ff8f86}.kp .pa b{color:#f2c25b}.kp .ma b{color:#f08a80}.kp .si b{color:#b9c3d1}.kp .at b{color:#ff8f86}
+.rg{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.rg span{background:rgba(61,155,224,.15);border:1px solid rgba(61,155,224,.4);border-radius:20px;padding:4px 12px;font-size:14px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.bar input,.bar select{flex:1 1 220px;min-height:42px;padding:8px 12px;border:1px solid var(--ln);border-radius:10px;background:rgba(8,15,28,.7)}
+select option{background:#14233a}
+h2{font-size:17px;margin:22px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--ln)}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--ln);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:500;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.pl{font-weight:700;white-space:nowrap}
+.sx{font-size:12px;font-weight:700;border-radius:20px;padding:3px 9px;color:#fff;background:#5b6b80;white-space:nowrap;display:inline-block}
+.sx.ro{background:#2b7fc0}.sx.oc{background:#b3261e}.sx.pa{background:var(--wa);color:#1b1300}.sx.ma{background:var(--no)}.sx.at{background:#b3261e;margin-top:4px}
+.mt{color:var(--mut);font-size:13px}
+.alerta{background:rgba(179,38,30,.25);border:2px solid #e05a4f;border-radius:12px;padding:12px 16px;margin:0 0 14px;text-align:justify}
+.err{background:rgba(224,90,79,.18);border:1px solid var(--no);border-radius:10px;padding:12px 14px;margin:10px 0}
+.vz{color:var(--mut);text-align:center;padding:26px}
+.hide{display:none!important}
+@media print{
+ .alerta{background:#fff;color:#000;border-color:#000}
+ body{background:#fff;color:#000;font-size:11px}
+ .noprint{display:none!important}
+ header img{filter:invert(1)}
+ .kp button,.tw{background:#fff;border-color:#999}
+ .kp b{color:#000!important}.kp span,.mt,.sub,th{color:#333}
+ th,td{border-color:#bbb;padding:5px 6px}
+ .sx{border:1px solid #000;color:#000!important;background:#fff!important}
+ .rg span{background:#fff;border-color:#999;color:#000}
+ h2{border-color:#999;break-after:avoid}
+ tr{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="w">
+<header>
+<div style="display:flex;align-items:center;gap:14px"><img id="logo" alt="Agroquima"><div><h1>Relatório da frota</h1><p class="sub" id="atual">Carregando…</p></div></div>
+<div class="ac noprint"><button type="button" id="rec">Atualizar</button><button type="button" id="csv">Baixar planilha</button><button type="button" class="p" id="imp">Imprimir / PDF</button></div>
+</header>
+<div id="erro" class="err hide"></div>
+<div id="corpo" class="hide">
+<div class="alerta hide" id="alerta" role="alert"></div>
+<div class="kp" id="kp"></div>
+<div class="rg" id="rg"></div>
+<div class="bar noprint"><input id="busca" type="search" placeholder="Buscar placa, motorista ou cidade" aria-label="Buscar"><select id="fil" aria-label="Filial"></select></div>
+<div id="lista"></div>
+</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+<script>
+{
+document.getElementById("logo").src="data:image/png;base64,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";
+const sb=supabase.createClient("https://zpgmiyuybnlelwklyqym.supabase.co","sb_publishable_GukAjjyTHCxmQX_r-hYSig_9ASIDKys",{auth:{persistSession:false}});
+const K=new URLSearchParams(location.search).get("k")||"";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sem=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const fdt=t=>t?new Date(t).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"";
+const SIT={rodando:["Em rota","ro"],parado:["Parado","pa"],manutencao:["Manutenção","ma"]};
+const fimRota=r=>r.retorno_prev||r.chegada_prev;
+let D=[],FIL="",QUANDO=null;
+function erro(t){const e=$("#erro");e.textContent=t;e.classList.toggle("hide",!t)}
+const st=r=>{if(!r.situacao)return{k:"si",t:"Sem informação"};if(r.situacao==="rodando"&&fimRota(r)&&new Date(fimRota(r))<new Date())return{k:"oc",t:"Ocioso – aguardando entregas"};return{k:SIT[r.situacao][1],t:SIT[r.situacao][0]}};
+async function carrega(){
+ const {data,error}=await sb.rpc("pub_status",{k:K});
+ if(error){$("#corpo").classList.add("hide");$("#atual").textContent="";return erro(/inválido|desativado/i.test(error.message)?"Este link não é mais válido. Peça o link atualizado ao administrador.":"Não foi possível carregar: "+error.message)}
+ erro("");D=data||[];QUANDO=new Date();
+ const fs=[...new Set(D.map(r=>r.filial))];const v=$("#fil").value;
+ $("#fil").innerHTML=`<option value="">Todas as filiais</option>`+fs.map(f=>`<option${f===v?" selected":""}>${esc(f)}</option>`).join("");
+ $("#corpo").classList.remove("hide");render();
+}
+function render(){
+ $("#atual").textContent=`${D.length} caminhões · atualizado em ${fdt(QUANDO)}`;
+ const S=D.map(r=>({r,s:st(r)}));
+ const n=k=>S.filter(x=>x.s.k===k).length;
+ const K2=[["ro","Em rota"],["oc","Ociosos (retorno vencido)"],["pa","Parados"],["ma","Em manutenção"],["si","Sem informação"]];
+ const OC=S.filter(x=>x.s.k==="oc");
+ $("#alerta").innerHTML=OC.length?`<b>⚠ ${OC.length} caminh${OC.length>1?"ões ociosos":"ão ocioso"}, aguardando entregas:</b> ${OC.map(x=>`${esc(x.r.placa)} (${esc(x.r.filial)}, retorno previsto ${esc(fdt(fimRota(x.r)))})`).join(" · ")}`:"";$("#alerta").classList.toggle("hide",!OC.length);
+ $("#kp").innerHTML=K2.map(([k,t])=>`<button type="button" class="${k}" data-k="${k}" aria-pressed="${FIL===k}"><b>${n(k)}</b><span>${t}</span></button>`).join("");
+ const reg={};for(const x of S)if(x.r.situacao==="rodando"){const g=x.r.regiao||"Região não informada";reg[g]=(reg[g]||0)+1}
+ $("#rg").innerHTML=Object.keys(reg).length?`<span><b>Em rota por região de destino:</b></span>`+Object.entries(reg).sort((a,b)=>b[1]-a[1]).map(([g,q])=>`<span>${esc(g)}: <b>${q}</b></span>`).join(""):"";
+ const q=sem($("#busca").value.trim()),fil=$("#fil").value;
+ const L=S.filter(x=>(!FIL||x.s.k===FIL)&&(!fil||x.r.filial===fil)&&(!q||sem([x.r.placa,x.r.motorista,x.r.motorista_cad,x.r.origem,x.r.destino,x.r.cidade,x.r.regiao].join(" ")).includes(q)));
+ const grupos=[["oc","Ociosos – retorno vencido, aguardando entregas"],["ro","Caminhões em rota"],["pa","Caminhões parados"],["ma","Caminhões em manutenção"],["si","Sem informação"]];
+ $("#lista").innerHTML=L.length?grupos.map(([k,t])=>{const G=L.filter(x=>x.s.k===k);if(!G.length)return"";return`<h2>${t} (${G.length})</h2><div class="tw"><table><thead><tr><th>Placa</th><th>Filial</th><th>Veículo / motorista</th><th>Situação</th>${k==="ro"||k==="oc"?"<th>Rota</th><th>Saída prevista</th><th>Chegada no destino</th><th>Retorno à filial</th>":k==="si"?"":"<th>Onde está</th><th>Previsão de saída</th>"}<th>Observação</th><th>Informado por</th></tr></thead><tbody>${G.map(({r,s})=>`<tr><td class="pl">${esc(r.placa)}</td><td>${esc(r.filial)}</td><td>${esc(r.descricao)}<div class="mt">${esc(r.motorista||r.motorista_cad||"—")}</div></td><td><span class="sx ${s.k}">${s.t}</span></td>${k==="ro"||k==="oc"?`<td>${esc(r.origem||"—")} → <b>${esc(r.destino||r.cidade||"—")}</b><div class="mt">${esc(r.regiao||"")}</div></td><td>${esc(fdt(r.saida_prev)||"—")}</td><td>${esc(fdt(r.chegada_prev)||"—")}</td><td>${esc(fdt(r.retorno_prev)||"—")}</td>`:k==="si"?"":`<td><b>${esc(r.cidade||"—")}</b><div class="mt">${esc(r.regiao||"")}</div></td><td>${esc(fdt(r.saida_prev)||"—")}</td>`}<td>${esc(r.obs||"")}</td><td>${esc(r.informante||"—")}<div class="mt">${esc(fdt(r.informado_em))}</div></td></tr>`).join("")}</tbody></table></div>`}).join(""):`<div class="vz">Nenhum caminhão neste filtro.</div>`;
+}
+$("#kp").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;FIL=FIL===b.dataset.k?"":b.dataset.k;render()});
+$("#busca").addEventListener("input",render);
+$("#fil").addEventListener("change",render);
+$("#rec").addEventListener("click",carrega);
+$("#imp").addEventListener("click",()=>print());
+$("#csv").addEventListener("click",()=>{
+ const L=[["Placa","Filial","Veículo","Motorista","Situação","Saindo de","Indo para","Região","Cidade","Saída prevista","Chegada no destino","Retorno à filial","Observação","Informado por","Informado em"]];
+ for(const r of D){const s=st(r);L.push([r.placa,r.filial,r.descricao,r.motorista||r.motorista_cad||"",s.t,r.origem||"",r.destino||"",r.regiao||"",r.cidade||"",fdt(r.saida_prev),fdt(r.chegada_prev),fdt(r.retorno_prev),r.obs||"",r.informante||"",fdt(r.informado_em)])}
+ const txt="﻿"+L.map(x=>x.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(";")).join("\r\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/csv;charset=utf-8"}));
+ const d=new Date();a.download=`relatorio-frota-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}.csv`;
+ document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+});
+if(K.length<32){erro("Link incompleto. Peça o link correto ao administrador.");$("#atual").textContent=""}
+else{carrega();setInterval(carrega,60000)}
+}
+</script>
+</body>
+</html>
