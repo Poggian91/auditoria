@@ -333,7 +333,7 @@ function mapa(A){
  if(!window.L){el.innerHTML=`<div class="semmapa">Não foi possível carregar o mapa. Os demais gráficos continuam funcionando.</div>`;return}
  if(!GEO){el.innerHTML=`<div class="semmapa">Carregando o mapa…</div>`;return}
  if(!M){el.innerHTML="";M=L.map(el,{zoomControl:true,attributionControl:true,scrollWheelZoom:false}).setView([-11,-50],5);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",{maxZoom:12,subdomains:"abcd",attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(M);
+  const ESRI="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";L.tileLayer(ESRI+"World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",{maxZoom:16,attribution:"Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap"}).addTo(M);L.tileLayer(ESRI+"World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",{maxZoom:16}).addTo(M);
   const lg=L.control({position:"bottomleft"});lg.onAdd=()=>{const d=L.DomUtil.create("div","mleg");d.innerHTML=KS.map(k=>`<div><i style="background:${COR[k]}"></i>${NOME[k]}</div>`).join("")+`<div><span class="base" style="display:inline-block;width:9px;height:9px;margin:0 8px 0 2px;border-width:1px"></span>Filial</div>`;return d};lg.addTo(M);
   CAM=L.layerGroup().addTo(M)}
  CAM.clearLayers();const pts=[];
