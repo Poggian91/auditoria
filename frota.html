@@ -4,78 +4,189 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Relatório da frota – Agroquima</title>
+<title>Painel da frota – Agroquima</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb" crossorigin="anonymous">
 <style>
-:root{--card:rgba(22,33,54,.86);--ln:rgba(140,160,190,.28);--mut:#c3cbd8;--az:#3d9be0;--wa:#e0a321;--no:#e05a4f}
+:root{--bg:#0b1322;--card:#121d31;--card2:#182740;--ln:rgba(140,160,190,.22);--mut:#aab6c8;--tx:#f3f6fa;
+--ro:#3d9be0;--oc:#e5484d;--pa:#f2b93b;--ma:#a78bfa;--si:#7d8a9c;--ok:#2fb36a}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;min-height:100vh;color:#fff;font:15px/1.5 Ubuntu,"Segoe UI",Tahoma,sans-serif;background:radial-gradient(1200px 600px at 50% -10%,#24406a 0%,transparent 70%),linear-gradient(180deg,#14233a,#0c1524) fixed}
-.w{max-width:1200px;margin:0 auto;padding:0 16px 40px}
-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:22px 0 16px}
-header img{height:46px}
-h1{font-size:26px;margin:0}
-.sub{color:var(--mut);margin:2px 0 0;font-size:14px}
+body{margin:0;min-height:100vh;color:var(--tx);font:14px/1.45 Ubuntu,"Segoe UI",Tahoma,sans-serif;background:radial-gradient(1400px 700px at 50% -15%,#1f3a63 0%,transparent 70%),linear-gradient(180deg,#0f1a2d,var(--bg)) fixed}
+.w{max-width:1520px;margin:0 auto;padding:0 18px 40px}
+/* cabeçalho */
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:18px 0 14px;border-bottom:1px solid var(--ln);margin-bottom:14px}
+.marca{display:flex;align-items:center;gap:16px}
+.marca img{height:44px}
+.marca .sep{width:1px;height:40px;background:var(--ln)}
+h1{font-size:24px;margin:0;letter-spacing:.2px}
+.sub{color:var(--mut);margin:2px 0 0;font-size:13px;display:flex;align-items:center;gap:8px}
+.live{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(47,179,106,.7);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(47,179,106,0)}100%{box-shadow:0 0 0 0 rgba(47,179,106,0)}}
 .ac{display:flex;flex-wrap:wrap;gap:8px}
-button,select,input{font:inherit;font-size:15px;color:#fff}
-button{cursor:pointer;min-height:42px;border-radius:10px;border:1px solid var(--ln);background:rgba(30,45,72,.9);padding:8px 14px;font-weight:500}
-.p{background:var(--az);border-color:var(--az);font-weight:700}
-.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:4px 0 16px}
-.kp button{text-align:left;background:var(--card);border-radius:12px;padding:12px 14px;min-height:auto}
-.kp button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 1px #fff inset}
-.kp b{display:block;font-size:30px;line-height:1.1}
-.kp span{font-size:14px;color:var(--mut);font-weight:400}
-.kp .ro b{color:#7cc4f5}.kp .oc b{color:#ff8f86}.kp .pa b{color:#f2c25b}.kp .ma b{color:#f08a80}.kp .si b{color:#b9c3d1}.kp .at b{color:#ff8f86}
-.rg{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
-.rg span{background:rgba(61,155,224,.15);border:1px solid rgba(61,155,224,.4);border-radius:20px;padding:4px 12px;font-size:14px}
-.bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
-.bar input,.bar select{flex:1 1 220px;min-height:42px;padding:8px 12px;border:1px solid var(--ln);border-radius:10px;background:rgba(8,15,28,.7)}
-select option{background:#14233a}
-h2{font-size:17px;margin:22px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--ln)}
-.tw{overflow-x:auto;background:var(--card);border:1px solid var(--ln);border-radius:12px}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{padding:9px 10px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:top}
-th{color:var(--mut);font-weight:500;white-space:nowrap}
+button,select,input{font:inherit;font-size:14px;color:var(--tx)}
+button{cursor:pointer;min-height:40px;border-radius:9px;border:1px solid var(--ln);background:var(--card2);padding:7px 14px;font-weight:500}
+button:hover{border-color:#5d7598}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--ro);outline-offset:2px}
+.p{background:var(--ro);border-color:var(--ro);font-weight:700}
+/* filtros */
+.fl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:10px;margin-bottom:14px}
+.fl label{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;display:block;margin:0 0 2px 2px}
+.fl>div{flex:1 1 170px}
+.fl select,.fl input{width:100%;min-height:40px;padding:7px 10px;border:1px solid var(--ln);border-radius:9px;background:#0b1424}
+select option{background:#121d31}
+.fl .lim{flex:0 0 auto;align-self:flex-end}
+/* alerta */
+.alerta{display:flex;gap:14px;align-items:center;background:linear-gradient(90deg,rgba(229,72,77,.35),rgba(229,72,77,.12));border:2px solid var(--oc);border-radius:12px;padding:12px 16px;margin:0 0 14px;animation:pisca 2.4s ease-in-out infinite}
+.alerta .ic{font-size:30px;line-height:1;flex:0 0 auto}
+.alerta b{font-size:16px}
+.alerta p{margin:2px 0 0;text-align:justify}
+@keyframes pisca{50%{box-shadow:0 0 22px rgba(229,72,77,.55)}}
+/* KPIs */
+.kp{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.kc{position:relative;background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:14px 14px 12px;text-align:left;overflow:hidden;min-height:auto}
+.kc::before{content:"";position:absolute;left:0;top:0;right:0;height:4px;background:var(--c,#5d7598)}
+.kc[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 1px #fff inset}
+.kc .t{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;font-weight:500}
+.kc .n{display:block;font-size:40px;font-weight:700;line-height:1.1;margin:4px 0 2px}
+.kc .pc{font-size:13px;color:var(--mut)}
+.kc .mb{height:6px;border-radius:3px;background:rgba(255,255,255,.08);margin-top:8px;overflow:hidden}
+.kc .mb i{display:block;height:100%;border-radius:3px;background:var(--c)}
+.kc.oc.on .n{color:#ff8a8d}
+/* grade de visuais */
+.g{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.v{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column}
+.v h2{font-size:15px;margin:0 0 2px;display:flex;align-items:center;gap:8px}
+.v h2::before{content:"";width:4px;height:16px;border-radius:2px;background:var(--ro)}
+.v .d{color:var(--mut);font-size:12px;margin:0 0 10px}
+.s3{grid-column:span 3}.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s8{grid-column:span 8}.s12{grid-column:span 12}
+/* foco */
+.foco{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.foco li{display:flex;gap:10px;align-items:flex-start;background:var(--card2);border-radius:10px;padding:10px 12px;border-left:4px solid var(--c,var(--ro));text-align:justify}
+.foco .fi{font-size:18px;line-height:1.2}
+.foco b{color:#fff}
+/* rosca e medidor */
+.donut{display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:center;flex:1}
+.donut svg{width:210px;height:210px;flex:0 0 auto}
+.donut path{cursor:pointer;transition:opacity .15s}
+.lg{display:grid;gap:6px;flex:1 1 150px}
+.lg button{display:flex;align-items:center;gap:8px;background:none;border:1px solid transparent;min-height:34px;padding:4px 8px;text-align:left;font-weight:400;width:100%}
+.lg button[aria-pressed=true]{border-color:var(--ln);background:var(--card2)}
+.lg .sw{width:12px;height:12px;border-radius:3px;flex:0 0 auto}
+.lg .q{margin-left:auto;font-weight:700}
+.gauge{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1}
+.gauge svg{width:100%;max-width:260px}
+/* barras */
+.hb{display:grid;gap:7px}
+.hb .r{display:grid;grid-template-columns:minmax(90px,38%) 1fr 38px;gap:8px;align-items:center;cursor:pointer;border-radius:6px;padding:2px 4px;background:none;border:1px solid transparent;min-height:30px;text-align:left;font-weight:400;width:100%}
+.hb .r:hover{background:rgba(255,255,255,.04)}
+.hb .r[aria-pressed=true]{border-color:var(--ln);background:var(--card2)}
+.hb .r.dim{opacity:.35}
+.hb .lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.hb .tr{display:flex;gap:2px;height:18px}
+.hb .tr i{display:block;height:100%;border-radius:0}
+.hb .tr i:first-child{border-radius:4px 0 0 4px}.hb .tr i:last-child{border-radius:0 4px 4px 0}.hb .tr i:only-child{border-radius:4px}
+.hb .vl{font-weight:700;text-align:right;font-size:13px}
+.leg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mut);margin:0 0 10px}
+.leg span{display:flex;align-items:center;gap:5px}.leg i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.cols{display:flex;align-items:flex-end;gap:10px;height:190px;padding-top:18px;border-bottom:1px solid var(--ln)}
+.cols .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.cols .c b{font-size:13px}
+.cols .c i{display:block;width:70%;max-width:44px;background:var(--ro);border-radius:4px 4px 0 0;min-height:2px}
+.cols .c.hj i{background:var(--pa)}
+.cx{display:flex;gap:10px}.cx span{flex:1;text-align:center;font-size:12px;color:var(--mut);padding-top:4px}
+/* mapa */
+#mapa{flex:1;min-height:440px;border-radius:10px;background:#0a1220;z-index:0}
+.leaflet-container{font:inherit}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#121d31;color:#fff;border:1px solid var(--ln)}
+.leaflet-popup-content{margin:10px 12px;font-size:13px}
+.leaflet-control-attribution{background:rgba(11,19,34,.8)!important;color:#8a97ab!important}
+.leaflet-control-attribution a{color:#9fc6ec!important}
+.mleg{background:rgba(11,19,34,.88);border:1px solid var(--ln);border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.7;color:#dfe6f0}
+.mleg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.base{width:14px;height:14px;background:#fff;border:2px solid #0b1322;transform:rotate(45deg);border-radius:2px;box-shadow:0 0 6px rgba(255,255,255,.6)}
+.semmapa{flex:1;display:flex;align-items:center;justify-content:center;color:var(--mut);text-align:center;padding:30px}
+/* tabela */
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:500;white-space:nowrap;font-size:12px;text-transform:uppercase;letter-spacing:.4px;position:sticky;top:0;background:var(--card)}
 tr:last-child td{border-bottom:0}
 td.pl{font-weight:700;white-space:nowrap}
-.sx{font-size:12px;font-weight:700;border-radius:20px;padding:3px 9px;color:#fff;background:#5b6b80;white-space:nowrap;display:inline-block}
-.sx.ro{background:#2b7fc0}.sx.oc{background:#b3261e}.sx.pa{background:var(--wa);color:#1b1300}.sx.ma{background:var(--no)}.sx.at{background:#b3261e;margin-top:4px}
-.mt{color:var(--mut);font-size:13px}
-.alerta{background:rgba(179,38,30,.25);border:2px solid #e05a4f;border-radius:12px;padding:12px 16px;margin:0 0 14px;text-align:justify}
-.err{background:rgba(224,90,79,.18);border:1px solid var(--no);border-radius:10px;padding:12px 14px;margin:10px 0}
-.vz{color:var(--mut);text-align:center;padding:26px}
+.sx{font-size:11px;font-weight:700;border-radius:20px;padding:3px 9px;color:#fff;white-space:nowrap;display:inline-block}
+.sx.ro{background:#2b7fc0}.sx.oc{background:#c22f34}.sx.pa{background:var(--pa);color:#1b1300}.sx.ma{background:#7c5fd6}.sx.si{background:#56637a}
+.mt{color:var(--mut);font-size:12px}
+.err{background:rgba(229,72,77,.18);border:1px solid var(--oc);border-radius:10px;padding:12px 14px;margin:10px 0}
+.vz{color:var(--mut);text-align:center;padding:22px}
+#tt{position:fixed;z-index:9999;pointer-events:none;background:#0b1322;border:1px solid #3a4d6b;border-radius:8px;padding:7px 10px;font-size:12px;max-width:280px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
 .hide{display:none!important}
+@media (max-width:1200px){.kp{grid-template-columns:repeat(4,minmax(0,1fr))}.s3,.s4,.s5{grid-column:span 6}.s7,.s8{grid-column:span 12}}
+@media (max-width:760px){.fl>div{flex:1 1 calc(50% - 8px)}.fl>div:nth-child(5){flex-basis:100%}.fl .lim{flex:1 1 100%}.kp{grid-template-columns:repeat(2,minmax(0,1fr))}.g>*{grid-column:span 12!important}.kc .n{font-size:32px}#mapa{min-height:340px}.marca .sep,.marca img{height:34px}h1{font-size:20px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{
- .alerta{background:#fff;color:#000;border-color:#000}
- body{background:#fff;color:#000;font-size:11px}
+ body{background:#fff;color:#000;font-size:10px}
  .noprint{display:none!important}
  header img{filter:invert(1)}
- .kp button,.tw{background:#fff;border-color:#999}
- .kp b{color:#000!important}.kp span,.mt,.sub,th{color:#333}
- th,td{border-color:#bbb;padding:5px 6px}
+ .kc,.v,.fl,.foco li{background:#fff!important;border-color:#999;color:#000;break-inside:avoid}
+ .kc .t,.kc .pc,.mt,.sub,th,.v .d,.leg{color:#333!important}
+ .alerta{background:#fff;color:#000;animation:none}
+ th{background:#fff}
  .sx{border:1px solid #000;color:#000!important;background:#fff!important}
- .rg span{background:#fff;border-color:#999;color:#000}
- h2{border-color:#999;break-after:avoid}
  tr{break-inside:avoid}
+ #mapa{min-height:360px}
 }
 </style>
 </head>
 <body>
 <div class="w">
 <header>
-<div style="display:flex;align-items:center;gap:14px"><img id="logo" alt="Agroquima"><div><h1>Relatório da frota</h1><p class="sub" id="atual">Carregando…</p></div></div>
-<div class="ac noprint"><button type="button" id="rec">Atualizar</button><button type="button" id="csv">Baixar planilha</button><button type="button" class="p" id="imp">Imprimir / PDF</button></div>
+<div class="marca"><img id="logo" alt="Agroquima"><span class="sep" aria-hidden="true"></span><div><h1>Painel da frota</h1><p class="sub"><span class="live" aria-hidden="true"></span><span id="atual">Carregando…</span></p></div></div>
+<div class="ac noprint"><button type="button" id="rec">Atualizar</button><button type="button" id="tela">Tela cheia</button><button type="button" id="csv">Baixar planilha</button><button type="button" class="p" id="imp">Imprimir / PDF</button></div>
 </header>
 <div id="erro" class="err hide"></div>
 <div id="corpo" class="hide">
+
+<div class="fl noprint">
+<div><label for="fFil">Filial</label><select id="fFil"></select></div>
+<div><label for="fSit">Situação</label><select id="fSit"></select></div>
+<div><label for="fReg">Região</label><select id="fReg"></select></div>
+<div><label for="fUf">Estado</label><select id="fUf"></select></div>
+<div><label for="busca">Buscar</label><input id="busca" type="search" placeholder="Placa, motorista ou cidade"></div>
+<button type="button" class="lim" id="limpa">Limpar filtros</button>
+</div>
+
 <div class="alerta hide" id="alerta" role="alert"></div>
 <div class="kp" id="kp"></div>
-<div class="rg" id="rg"></div>
-<div class="bar noprint"><input id="busca" type="search" placeholder="Buscar placa, motorista ou cidade" aria-label="Buscar"><select id="fil" aria-label="Filial"></select></div>
-<div id="lista"></div>
+
+<div class="g">
+<section class="v s4"><h2>Foco do momento</h2><p class="d">Pontos que pedem atenção agora</p><ul class="foco" id="foco"></ul></section>
+<section class="v s4"><h2>Situação da frota</h2><p class="d">Toque numa fatia para filtrar o painel</p><div class="donut" id="rosca"></div></section>
+<section class="v s4"><h2>Utilização da frota</h2><p class="d">Caminhões rodando sobre os caminhões informados</p><div class="gauge" id="medidor"></div></section>
+</div>
+
+<div class="g">
+<section class="v s8"><h2>Onde estão os caminhões</h2><p class="d">Em rota: destino da entrega, com a linha da rota. Parados e em manutenção: cidade onde estão. Ociosos: na filial. ◆ = filial</p><div id="mapa"></div></section>
+<section class="v s4"><h2>Principais regiões</h2><p class="d">Caminhões por região onde estão ou para onde vão</p><div class="leg" id="leg1"></div><div class="hb" id="regioes"></div></section>
+</div>
+
+<div class="g">
+<section class="v s6"><h2>Situação por filial</h2><p class="d">Toque numa filial para filtrar</p><div class="leg" id="leg2"></div><div class="hb" id="filiais"></div></section>
+<section class="v s3"><h2>Principais destinos</h2><p class="d">Cidades de entrega dos caminhões em rota</p><div class="hb" id="destinos"></div></section>
+<section class="v s3"><h2>Por estado</h2><p class="d">Onde a frota está agora</p><div class="hb" id="ufs"></div></section>
+</div>
+
+<div class="g">
+<section class="v s5"><h2>Retornos previstos à filial</h2><p class="d">Caminhões em rota que voltam nos próximos 7 dias (hoje em amarelo)</p><div class="cols" id="ret"></div><div class="cx" id="retx"></div></section>
+<section class="v s7"><h2>Tempo do último informe</h2><p class="d">Há quanto tempo cada caminhão foi informado pelo supervisor</p><div class="leg" id="leg3"></div><div class="hb" id="idade"></div></section>
+</div>
+
+<section class="v"><h2>Detalhe dos caminhões <span class="mt" id="nlin"></span></h2><p class="d">Lista conforme os filtros acima. Ociosos aparecem primeiro.</p><div class="tw" id="lista"></div></section>
 </div>
 </div>
+<div id="tt" class="hide" role="tooltip"></div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO" crossorigin="anonymous"></script>
 <script>
 {
 document.getElementById("logo").src="data:image/png;base64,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";
@@ -83,51 +194,187 @@ const sb=supabase.createClient("https://zpgmiyuybnlelwklyqym.supabase.co","sb_pu
 const K=new URLSearchParams(location.search).get("k")||"";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const sem=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const sem=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").trim();
 const fdt=t=>t?new Date(t).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"";
-const SIT={rodando:["Em rota","ro"],parado:["Parado","pa"],manutencao:["Manutenção","ma"]};
+const pct=(a,b)=>b?Math.round(a*100/b):0;
+const COR={ro:"#3d9be0",oc:"#e5484d",pa:"#f2b93b",ma:"#a78bfa",si:"#7d8a9c"};
+const NOME={ro:"Em rota",oc:"Ociosos",pa:"Parados",ma:"Manutenção",si:"Sem informação"};
+const NOME1={ro:"Em rota",oc:"Ocioso – aguardando entregas",pa:"Parado",ma:"Em manutenção",si:"Sem informação"};
+const ORD=["ro","oc","pa","ma","si"];
+const SITK={rodando:"ro",parado:"pa",manutencao:"ma"};
 const fimRota=r=>r.retorno_prev||r.chegada_prev;
-let D=[],FIL="",QUANDO=null;
+const st=r=>!r.situacao?"si":(r.situacao==="rodando"&&fimRota(r)&&new Date(fimRota(r))<new Date())?"oc":(SITK[r.situacao]||"si");
+const baseFilial=f=>{let c=(String(f).split("–")[1]||"").trim();if(/^(Matriz|Administra)/i.test(c))c="Goiânia/GO";return c.replace(/^Fábrica\s+/i,"")};
+const ufDe=c=>(String(c||"").match(/\/([A-Z]{2})\s*$/)||[])[1]||"";
+let D=[],S=[],QUANDO=null,REG={},GEO=null,F={filial:"",sit:"",reg:"",uf:"",q:""};
 function erro(t){const e=$("#erro");e.textContent=t;e.classList.toggle("hide",!t)}
-const st=r=>{if(!r.situacao)return{k:"si",t:"Sem informação"};if(r.situacao==="rodando"&&fimRota(r)&&new Date(fimRota(r))<new Date())return{k:"oc",t:"Ocioso – aguardando entregas"};return{k:SIT[r.situacao][1],t:SIT[r.situacao][0]}};
+
+/* regiões (IBGE) e coordenadas das cidades */
+async function carregaRegioes(){
+ let l=null;try{const c=JSON.parse(localStorage.getItem("ibge_cid")||"null");if(c&&c.v===1)l=c.l}catch{}
+ if(!l){try{const j=await (await fetch("https://servicodados.ibge.gov.br/api/v1/localidades/municipios?view=nivelado")).json();l=j.map(m=>[m["municipio-nome"]+"/"+m["UF-sigla"],m["regiao-intermediaria-nome"]+" ("+m["UF-sigla"]+")"]);try{localStorage.setItem("ibge_cid",JSON.stringify({v:1,l}))}catch{}}catch{l=[]}}
+ for(const [n,r] of l)REG[sem(n)]=r;
+}
+async function carregaGeo(){
+ try{const c=JSON.parse(localStorage.getItem("geo_cid")||"null");if(c&&c.v===1){GEO=c.g;return}}catch{}
+ try{
+  const UF={11:"RO",12:"AC",13:"AM",14:"RR",15:"PA",16:"AP",17:"TO",21:"MA",22:"PI",23:"CE",24:"RN",25:"PB",26:"PE",27:"AL",28:"SE",29:"BA",31:"MG",32:"ES",33:"RJ",35:"SP",41:"PR",42:"SC",43:"RS",50:"MS",51:"MT",52:"GO",53:"DF"};
+  const t=(await (await fetch("https://raw.githubusercontent.com/kelvins/municipios-brasileiros/main/json/municipios.json")).text()).replace(/^﻿/,"");
+  const g={};for(const m of JSON.parse(t))g[sem(m.nome+"/"+UF[m.codigo_uf])]=[+m.latitude.toFixed(4),+m.longitude.toFixed(4)];
+  GEO=g;try{localStorage.setItem("geo_cid",JSON.stringify({v:1,g}))}catch{}
+ }catch{GEO={}}
+}
+const geo=c=>GEO&&c?GEO[sem(c)]:null;
+
+/* prepara cada caminhão */
+function prepara(r){
+ const k=st(r);
+ const local=k==="ro"?(r.destino||r.cidade):k==="oc"||k==="si"?baseFilial(r.filial):(r.cidade||baseFilial(r.filial));
+ const reg=k==="si"?"":(REG[sem(local)]||r.regiao||"Região não informada");
+ return {r,k,local:local||"",reg,uf:k==="si"?"":ufDe(local),base:baseFilial(r.filial)};
+}
+const passa=(x,sem_)=>(sem_==="filial"||!F.filial||x.r.filial===F.filial)&&(sem_==="sit"||!F.sit||x.k===F.sit)&&(sem_==="reg"||!F.reg||x.reg===F.reg)&&(sem_==="uf"||!F.uf||x.uf===F.uf)&&(!F.q||sem([x.r.placa,x.r.motorista,x.r.motorista_cad,x.r.origem,x.r.destino,x.r.cidade,x.local,x.r.descricao].join(" ")).includes(F.q));
+const filtra=sem_=>S.filter(x=>passa(x,sem_));
+const conta=(L,fn)=>{const m=new Map();for(const x of L){const c=fn(x);if(!c)continue;if(!m.has(c))m.set(c,{ro:0,oc:0,pa:0,ma:0,si:0,t:0});const o=m.get(c);o[x.k]++;o.t++}return m};
+
 async function carrega(){
  const {data,error}=await sb.rpc("pub_status",{k:K});
  if(error){$("#corpo").classList.add("hide");$("#atual").textContent="";return erro(/inválido|desativado/i.test(error.message)?"Este link não é mais válido. Peça o link atualizado ao administrador.":"Não foi possível carregar: "+error.message)}
- erro("");D=data||[];QUANDO=new Date();
- const fs=[...new Set(D.map(r=>r.filial))];const v=$("#fil").value;
- $("#fil").innerHTML=`<option value="">Todas as filiais</option>`+fs.map(f=>`<option${f===v?" selected":""}>${esc(f)}</option>`).join("");
+ erro("");D=data||[];QUANDO=new Date();S=D.map(prepara);
  $("#corpo").classList.remove("hide");render();
 }
+function opcoes(sel,valores,todos,atual,rot){sel.innerHTML=`<option value="">${todos}</option>`+valores.map(v=>`<option value="${esc(v)}"${v===atual?" selected":""}>${esc(rot?rot(v):v)}</option>`).join("")}
 function render(){
- $("#atual").textContent=`${D.length} caminhões · atualizado em ${fdt(QUANDO)}`;
- const S=D.map(r=>({r,s:st(r)}));
- const n=k=>S.filter(x=>x.s.k===k).length;
- const K2=[["ro","Em rota"],["oc","Ociosos (retorno vencido)"],["pa","Parados"],["ma","Em manutenção"],["si","Sem informação"]];
- const OC=S.filter(x=>x.s.k==="oc");
- $("#alerta").innerHTML=OC.length?`<b>⚠ ${OC.length} caminh${OC.length>1?"ões ociosos":"ão ocioso"}, aguardando entregas:</b> ${OC.map(x=>`${esc(x.r.placa)} (${esc(x.r.filial)}, retorno previsto ${esc(fdt(fimRota(x.r)))})`).join(" · ")}`:"";$("#alerta").classList.toggle("hide",!OC.length);
- $("#kp").innerHTML=K2.map(([k,t])=>`<button type="button" class="${k}" data-k="${k}" aria-pressed="${FIL===k}"><b>${n(k)}</b><span>${t}</span></button>`).join("");
- const reg={};for(const x of S)if(x.s.k==="ro"){const g=x.r.regiao||"Região não informada";reg[g]=(reg[g]||0)+1}
- $("#rg").innerHTML=Object.keys(reg).length?`<span><b>Em rota por região de destino:</b></span>`+Object.entries(reg).sort((a,b)=>b[1]-a[1]).map(([g,q])=>`<span>${esc(g)}: <b>${q}</b></span>`).join(""):"";
- const q=sem($("#busca").value.trim()),fil=$("#fil").value;
- const L=S.filter(x=>(!FIL||x.s.k===FIL)&&(!fil||x.r.filial===fil)&&(!q||sem([x.r.placa,x.r.motorista,x.r.motorista_cad,x.r.origem,x.r.destino,x.r.cidade,x.r.regiao].join(" ")).includes(q)));
- const grupos=[["oc","Ociosos – retorno vencido, aguardando entregas"],["ro","Caminhões em rota"],["pa","Caminhões parados"],["ma","Caminhões em manutenção"],["si","Sem informação"]];
- $("#lista").innerHTML=L.length?grupos.map(([k,t])=>{const G=L.filter(x=>x.s.k===k);if(!G.length)return"";return`<h2>${t} (${G.length})</h2><div class="tw"><table><thead><tr><th>Placa</th><th>Filial</th><th>Veículo / motorista</th><th>Situação</th>${k==="ro"||k==="oc"?"<th>Rota</th><th>Saída prevista</th><th>Chegada no destino</th><th>Retorno à filial</th>":k==="si"?"":"<th>Onde está</th><th>Previsão de saída</th>"}<th>Observação</th><th>Informado por</th></tr></thead><tbody>${G.map(({r,s})=>`<tr><td class="pl">${esc(r.placa)}</td><td>${esc(r.filial)}</td><td>${esc(r.descricao)}<div class="mt">${esc(r.motorista||r.motorista_cad||"—")}</div></td><td><span class="sx ${s.k}">${s.t}</span></td>${k==="ro"||k==="oc"?`<td>${esc(r.origem||"—")} → <b>${esc(r.destino||r.cidade||"—")}</b><div class="mt">${esc(r.regiao||"")}</div></td><td>${esc(fdt(r.saida_prev)||"—")}</td><td>${esc(fdt(r.chegada_prev)||"—")}</td><td>${esc(fdt(r.retorno_prev)||"—")}</td>`:k==="si"?"":`<td><b>${esc(r.cidade||"—")}</b><div class="mt">${esc(r.regiao||"")}</div></td><td>${esc(fdt(r.saida_prev)||"—")}</td>`}<td>${esc(r.obs||"")}</td><td>${esc(r.informante||"—")}<div class="mt">${esc(fdt(r.informado_em))}</div></td></tr>`).join("")}</tbody></table></div>`}).join(""):`<div class="vz">Nenhum caminhão neste filtro.</div>`;
+ const A=filtra();
+ $("#atual").textContent=`${D.length} caminhões · ao vivo · atualizado às ${QUANDO.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}`;
+ opcoes($("#fFil"),[...new Set(S.map(x=>x.r.filial))],"Todas as filiais",F.filial);
+ opcoes($("#fSit"),ORD,"Todas as situações",F.sit,k=>NOME[k]);
+ opcoes($("#fReg"),[...new Set(S.map(x=>x.reg).filter(Boolean))].sort(),"Todas as regiões",F.reg);
+ opcoes($("#fUf"),[...new Set(S.map(x=>x.uf).filter(Boolean))].sort(),"Todos os estados",F.uf);
+ alerta(A);kpis();foco(A);rosca();medidor(A);mapa(A);regioes();filiais();destinos(A);ufs();retornos(A);idade(A);tabela(A);
 }
-$("#kp").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;FIL=FIL===b.dataset.k?"":b.dataset.k;render()});
-$("#busca").addEventListener("input",render);
-$("#fil").addEventListener("change",render);
+/* alerta de ociosos */
+function alerta(A){
+ const OC=A.filter(x=>x.k==="oc");
+ $("#alerta").innerHTML=OC.length?`<span class="ic" aria-hidden="true">⚠</span><div><b>${OC.length} caminh${OC.length>1?"ões ociosos":"ão ocioso"}: parado${OC.length>1?"s":""}, aguardando entregas</b><p>${OC.map(x=>`<b>${esc(x.r.placa)}</b> (${esc(x.r.filial)}, retorno previsto ${esc(fdt(fimRota(x.r)))})`).join(" · ")}</p></div>`:"";
+ $("#alerta").classList.toggle("hide",!OC.length);
+}
+/* cartões */
+function kpis(){
+ const L=filtra("sit"),t=L.length,n=k=>L.filter(x=>x.k===k).length;
+ const card=(k,tit,v,p,c)=>`<button type="button" class="kc ${k||""}${k==="oc"&&v?" on":""}" ${k?`data-k="${k}" aria-pressed="${F.sit===k}"`:"disabled"} style="--c:${c}"><span class="t">${tit}</span><span class="n">${v}</span><span class="pc">${p}</span><span class="mb"><i style="width:${k?pct(v,t):100}%"></i></span></button>`;
+ const inf=t-n("si");
+ $("#kp").innerHTML=card("","Frota total",t,`${inf} informados`,"#dfe6f0")+ORD.map(k=>card(k,NOME[k],n(k),`${pct(n(k),t)}% da frota`,COR[k])).join("")+card("","Utilização",pct(n("ro"),inf)+"%","rodando / informados","#2fb36a");
+}
+/* foco */
+function foco(A){
+ const it=[],n=k=>A.filter(x=>x.k===k).length,t=A.length,inf=t-n("si");
+ const top=(L,fn)=>{const m=conta(L,fn);return [...m.entries()].sort((a,b)=>b[1].t-a[1].t)[0]};
+ if(n("oc")){const f=top(A.filter(x=>x.k==="oc"),x=>x.r.filial);it.push(["⚠",COR.oc,`<b>${n("oc")} ocioso${n("oc")>1?"s":""}</b> aguardando entregas${f?`, mais em <b>${esc(f[0])}</b> (${f[1].t})`:""}. Programar novas cargas.`])}
+ const ro=A.filter(x=>x.k==="ro");
+ if(ro.length){const r=top(ro,x=>x.reg);it.push(["🚚",COR.ro,`<b>${ro.length} em rota</b>. Maior concentração: <b>${esc(r[0])}</b> com ${r[1].t} caminh${r[1].t>1?"ões":"ão"} (${pct(r[1].t,ro.length)}%).`])}
+ const hoje=new Date().toDateString(),rh=ro.filter(x=>x.r.retorno_prev&&new Date(x.r.retorno_prev).toDateString()===hoje).length;
+ if(rh)it.push(["↩",COR.pa,`<b>${rh} caminh${rh>1?"ões voltam":"ão volta"} hoje</b> para a filial. Deixar a próxima carga pronta.`]);
+ if(n("ma")){const f=top(A.filter(x=>x.k==="ma"),x=>x.r.filial);it.push(["🔧",COR.ma,`<b>${n("ma")} em manutenção</b>${f?`, mais em <b>${esc(f[0])}</b>`:""}.`])}
+ if(n("pa"))it.push(["⏸",COR.pa,`<b>${n("pa")} parado${n("pa")>1?"s":""}</b>. Conferir o motivo na lista abaixo.`]);
+ const ant=A.filter(x=>x.k!=="si"&&x.r.informado_em&&Date.now()-new Date(x.r.informado_em)>864e5).length;
+ if(n("si")){const f=top(A.filter(x=>x.k==="si"),x=>x.r.filial);it.push(["📵",COR.si,`<b>${n("si")} sem informe</b>${f?`, mais em <b>${esc(f[0])}</b> (${f[1].t})`:""}. Cobrar os supervisores.`])}
+ if(ant)it.push(["⏱",COR.si,`<b>${ant} informe${ant>1?"s":""} com mais de 24 horas</b>. Pedir atualização.`]);
+ if(inf)it.push(["📈","#2fb36a",`<b>${pct(n("ro"),inf)}% da frota informada está rodando</b> (${n("ro")} de ${inf}).`]);
+ $("#foco").innerHTML=it.length?it.slice(0,6).map(([i,c,t])=>`<li style="--c:${c}"><span class="fi" aria-hidden="true">${i}</span><span>${t}</span></li>`).join(""):`<li>Nenhum caminhão neste filtro.</li>`;
+}
+/* rosca */
+function rosca(){
+ const L=filtra("sit"),t=L.length,cx=105,cy=105,R=96,r0=64;
+ const arco=(a0,a1)=>{const p=(a,rr)=>[cx+rr*Math.sin(a),cy-rr*Math.cos(a)];const g=a1-a0>Math.PI?1:0;const [x1,y1]=p(a0,R),[x2,y2]=p(a1,R),[x3,y3]=p(a1,r0),[x4,y4]=p(a0,r0);return `M${x1} ${y1}A${R} ${R} 0 ${g} 1 ${x2} ${y2}L${x3} ${y3}A${r0} ${r0} 0 ${g} 0 ${x4} ${y4}Z`};
+ let a=0,ps="";const gap=ORD.filter(k=>L.some(x=>x.k===k)).length>1?0.025:0;
+ for(const k of ORD){const v=L.filter(x=>x.k===k).length;if(!v)continue;const da=v/t*2*Math.PI;const a1=Math.min(a+da-gap,a+da-0.0001);
+  ps+=`<path d="${arco(a,Math.max(a1,a+0.001))}" fill="${COR[k]}" data-k="${k}" opacity="${F.sit&&F.sit!==k?.3:1}" data-tip="${esc(NOME[k]+": "+v+" ("+pct(v,t)+"%)")}"></path>`;a+=da}
+ const sel=F.sit?L.filter(x=>x.k===F.sit).length:t;
+ $("#rosca").innerHTML=`<svg viewBox="0 0 210 210" role="img" aria-label="Situação da frota">${t?ps:`<circle cx="105" cy="105" r="80" fill="none" stroke="#2a3850" stroke-width="32"/>`}<text x="105" y="104" text-anchor="middle" fill="#fff" font-size="40" font-weight="700">${sel}</text><text x="105" y="128" text-anchor="middle" fill="#aab6c8" font-size="13">${F.sit?esc(NOME[F.sit]):"caminhões"}</text></svg><div class="lg">${ORD.map(k=>{const v=L.filter(x=>x.k===k).length;return`<button type="button" data-k="${k}" aria-pressed="${F.sit===k}"><span class="sw" style="background:${COR[k]}"></span>${NOME[k]}<span class="q">${v}</span><span class="mt">${pct(v,t)}%</span></button>`}).join("")}</div>`;
+}
+/* medidor */
+function medidor(A){
+ const inf=A.filter(x=>x.k!=="si").length,ro=A.filter(x=>x.k==="ro").length,p=pct(ro,inf);
+ const cx=130,cy=130,R=100,ang=Math.PI*(p/100);const x=cx-R*Math.cos(ang),y=cy-R*Math.sin(ang);
+ const cor=p>=70?"#2fb36a":p>=40?"#f2b93b":"#e5484d";
+ $("#medidor").innerHTML=`<svg viewBox="0 0 260 160" role="img" aria-label="Utilização ${p}%"><path d="M30 130A100 100 0 0 1 230 130" fill="none" stroke="#24324a" stroke-width="22" stroke-linecap="round"/>${p?`<path d="M30 130A100 100 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}" fill="none" stroke="${cor}" stroke-width="22" stroke-linecap="round"/>`:""}<text x="130" y="118" text-anchor="middle" fill="#fff" font-size="46" font-weight="700">${p}%</text><text x="130" y="148" text-anchor="middle" fill="#aab6c8" font-size="13">${ro} rodando de ${inf} informados</text><text x="30" y="156" text-anchor="middle" fill="#7d8a9c" font-size="11">0%</text><text x="230" y="156" text-anchor="middle" fill="#7d8a9c" font-size="11">100%</text></svg><p class="mt" style="margin:6px 0 0;text-align:center">Meta de referência: 70% ou mais em verde</p>`;
+}
+/* barras empilhadas */
+function legenda(id,ks){$(id).innerHTML=ks.map(k=>`<span><i style="background:${COR[k]}"></i>${NOME[k]}</span>`).join("")}
+function barras(id,linhas,dim,ativo,ks,max){
+ const m=max||Math.max(1,...linhas.map(l=>l[1].t));
+ $(id).innerHTML=linhas.length?linhas.map(([nome,o])=>`<button type="button" class="r${ativo&&ativo!==nome?" dim":""}" data-dim="${dim}" data-v="${esc(nome)}" aria-pressed="${ativo===nome}" data-tip="${esc(nome)}: ${ks.filter(k=>o[k]).map(k=>NOME[k]+" "+o[k]).join(" · ")}"><span class="lb">${esc(nome)}</span><span class="tr" style="width:${Math.max(2,o.t/m*100)}%">${ks.filter(k=>o[k]).map(k=>`<i style="flex:${o[k]};background:${COR[k]}"></i>`).join("")}</span><span class="vl">${o.t}</span></button>`).join(""):`<div class="vz">Sem dados neste filtro.</div>`;
+}
+const KS=["ro","oc","pa","ma"];
+function regioes(){legenda("#leg1",KS);const m=conta(filtra("reg").filter(x=>x.k!=="si"),x=>x.reg);barras("#regioes",[...m.entries()].sort((a,b)=>b[1].t-a[1].t).slice(0,10),"reg",F.reg,KS)}
+function filiais(){legenda("#leg2",ORD);const m=conta(filtra("filial"),x=>x.r.filial);barras("#filiais",[...m.entries()].sort((a,b)=>b[1].t-a[1].t),"filial",F.filial,ORD)}
+function destinos(A){const m=conta(A.filter(x=>x.k==="ro"),x=>x.local);barras("#destinos",[...m.entries()].sort((a,b)=>b[1].t-a[1].t).slice(0,8),"q",null,["ro"])}
+function ufs(){const m=conta(filtra("uf").filter(x=>x.k!=="si"),x=>x.uf);barras("#ufs",[...m.entries()].sort((a,b)=>b[1].t-a[1].t),"uf",F.uf,KS)}
+/* retornos nos próximos 7 dias */
+function retornos(A){
+ const d0=new Date();d0.setHours(0,0,0,0);const dias=[...Array(7)].map((_,i)=>new Date(d0.getTime()+i*864e5));
+ const q=dias.map(d=>A.filter(x=>x.k==="ro"&&x.r.retorno_prev&&new Date(x.r.retorno_prev).toDateString()===d.toDateString()));
+ const m=Math.max(1,...q.map(l=>l.length));
+ $("#ret").innerHTML=q.map((l,i)=>`<div class="c${i===0?" hj":""}" data-tip="${esc(dias[i].toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"2-digit"})+": "+(l.length?l.map(x=>x.r.placa).join(", "):"nenhum"))}"><b>${l.length||""}</b><i style="height:${l.length/m*100}%"></i></div>`).join("");
+ $("#retx").innerHTML=dias.map((d,i)=>`<span>${i===0?"Hoje":d.toLocaleDateString("pt-BR",{weekday:"short"}).replace(".","")}<br>${d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}</span>`).join("");
+}
+/* idade do informe */
+function idade(A){
+ const faixas=[["Até 6 horas",0,6],["6 a 24 horas",6,24],["1 a 3 dias",24,72],["Mais de 3 dias",72,1e9]];
+ const linhas=faixas.map(([n,a,b])=>{const o={ro:0,oc:0,pa:0,ma:0,si:0,t:0};for(const x of A){if(!x.r.informado_em)continue;const h=(Date.now()-new Date(x.r.informado_em))/36e5;if(h>=a&&h<b){o[x.k]++;o.t++}}return[n,o]});
+ const si=A.filter(x=>x.k==="si").length;linhas.push(["Nunca informado",{ro:0,oc:0,pa:0,ma:0,si,t:si}]);
+ legenda("#leg3",ORD);barras("#idade",linhas,"x",null,ORD);
+}
+/* mapa */
+let M=null,CAM=null,primeiro=true;
+function mapa(A){
+ const el=$("#mapa");
+ if(!window.L){el.innerHTML=`<div class="semmapa">Não foi possível carregar o mapa. Os demais gráficos continuam funcionando.</div>`;return}
+ if(!GEO){el.innerHTML=`<div class="semmapa">Carregando o mapa…</div>`;return}
+ if(!M){el.innerHTML="";M=L.map(el,{zoomControl:true,attributionControl:true,scrollWheelZoom:false}).setView([-11,-50],5);
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",{maxZoom:12,subdomains:"abcd",attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(M);
+  const lg=L.control({position:"bottomleft"});lg.onAdd=()=>{const d=L.DomUtil.create("div","mleg");d.innerHTML=KS.map(k=>`<div><i style="background:${COR[k]}"></i>${NOME[k]}</div>`).join("")+`<div><span class="base" style="display:inline-block;width:9px;height:9px;margin:0 8px 0 2px;border-width:1px"></span>Filial</div>`;return d};lg.addTo(M);
+  CAM=L.layerGroup().addTo(M)}
+ CAM.clearLayers();const pts=[];
+ for(const b of new Set(A.map(x=>x.base))){const c=geo(b);if(!c)continue;pts.push(c);L.marker(c,{icon:L.divIcon({className:"",html:'<div class="base"></div>',iconSize:[14,14],iconAnchor:[7,7]}),keyboard:false}).bindTooltip("Filial "+esc(b)).addTo(CAM)}
+ for(const x of A.filter(x=>x.k==="ro")){const o=geo(x.r.origem),d=geo(x.local);if(o&&d)L.polyline([o,d],{color:COR.ro,weight:2,opacity:.55,dashArray:"6 6"}).addTo(CAM)}
+ const grp=new Map();for(const x of A){if(x.k==="si")continue;const c=geo(x.local);if(!c)continue;const ch=x.local+"|"+x.k;if(!grp.has(ch))grp.set(ch,{c,k:x.k,local:x.local,l:[]});grp.get(ch).l.push(x)}
+ for(const g of grp.values()){pts.push(g.c);L.circleMarker(g.c,{radius:7+5*Math.sqrt(g.l.length-1),color:"#0b1322",weight:2,fillColor:COR[g.k],fillOpacity:.92}).bindPopup(`<b>${esc(g.local)}</b> – ${NOME[g.k]} (${g.l.length})<br>${g.l.map(x=>`${esc(x.r.placa)} · ${esc(x.r.filial)}${x.k==="ro"?` · retorno ${esc(fdt(x.r.retorno_prev))}`:""}`).join("<br>")}`).bindTooltip(`${esc(g.local)}: ${g.l.length} ${NOME[g.k].toLowerCase()}`).addTo(CAM)}
+ if(pts.length&&(primeiro||Object.values(F).some(Boolean))){M.fitBounds(pts,{padding:[30,30],maxZoom:8});primeiro=false}
+ setTimeout(()=>M.invalidateSize(),50);
+}
+/* tabela */
+function tabela(A){
+ const o={oc:0,ro:1,pa:2,ma:3,si:4};const L=[...A].sort((a,b)=>o[a.k]-o[b.k]||a.r.filial.localeCompare(b.r.filial)||a.r.placa.localeCompare(b.r.placa));
+ $("#nlin").textContent=`(${L.length})`;
+ $("#lista").innerHTML=L.length?`<table><thead><tr><th>Placa</th><th>Filial</th><th>Situação</th><th>Rota / onde está</th><th>Saída</th><th>Chegada no destino</th><th>Retorno à filial</th><th>Motorista</th><th>Observação</th><th>Informado por</th></tr></thead><tbody>${L.map(({r,k,reg})=>`<tr><td class="pl">${esc(r.placa)}<div class="mt">${esc(r.descricao)}</div></td><td>${esc(r.filial)}</td><td><span class="sx ${k}">${NOME1[k]}</span></td><td>${k==="ro"||k==="oc"?`${esc(r.origem||"—")} → <b>${esc(r.destino||r.cidade||"—")}</b>`:k==="si"?"—":`<b>${esc(r.cidade||"—")}</b>`}<div class="mt">${esc(reg)}</div></td><td>${esc(fdt(r.saida_prev)||"—")}</td><td>${esc(fdt(r.chegada_prev)||"—")}</td><td>${esc(fdt(r.retorno_prev)||"—")}</td><td>${esc(r.motorista||r.motorista_cad||"—")}</td><td>${esc(r.obs||"")}</td><td>${esc(r.informante||"—")}<div class="mt">${esc(fdt(r.informado_em))}</div></td></tr>`).join("")}</tbody></table>`:`<div class="vz">Nenhum caminhão neste filtro.</div>`;
+}
+/* interações: filtros cruzados */
+const alterna=(d,v)=>{F[d]=F[d]===v?"":v;render()};
+document.addEventListener("click",e=>{
+ const k=e.target.closest("[data-k]");if(k&&k.closest("#kp,#rosca")){alterna("sit",k.dataset.k);return}
+ const b=e.target.closest(".hb .r");if(b){const d=b.dataset.dim;if(d==="q"){F.q=sem(b.dataset.v);$("#busca").value=b.dataset.v;render()}else if(d!=="x")alterna(d,b.dataset.v)}
+});
+for(const [id,d] of [["#fFil","filial"],["#fSit","sit"],["#fReg","reg"],["#fUf","uf"]])$(id).addEventListener("change",e=>{F[d]=e.target.value;render()});
+$("#busca").addEventListener("input",e=>{F.q=sem(e.target.value);render()});
+$("#limpa").addEventListener("click",()=>{F={filial:"",sit:"",reg:"",uf:"",q:""};$("#busca").value="";primeiro=true;render()});
+/* dica ao passar o mouse */
+const tt=$("#tt");
+document.addEventListener("mousemove",e=>{const t=e.target.closest("[data-tip]");if(!t){tt.classList.add("hide");return}tt.textContent=t.getAttribute("data-tip");tt.classList.remove("hide");const w=tt.offsetWidth;tt.style.left=Math.min(innerWidth-w-8,e.clientX+14)+"px";tt.style.top=(e.clientY+16)+"px"});
 $("#rec").addEventListener("click",carrega);
 $("#imp").addEventListener("click",()=>print());
+$("#tela").addEventListener("click",()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.()});
 $("#csv").addEventListener("click",()=>{
- const L=[["Placa","Filial","Veículo","Motorista","Situação","Saindo de","Indo para","Região","Cidade","Saída prevista","Chegada no destino","Retorno à filial","Observação","Informado por","Informado em"]];
- for(const r of D){const s=st(r);L.push([r.placa,r.filial,r.descricao,r.motorista||r.motorista_cad||"",s.t,r.origem||"",r.destino||"",r.regiao||"",r.cidade||"",fdt(r.saida_prev),fdt(r.chegada_prev),fdt(r.retorno_prev),r.obs||"",r.informante||"",fdt(r.informado_em)])}
+ const L=[["Placa","Filial","Veículo","Motorista","Situação","Saindo de","Indo para","Onde está / destino","Região","Estado","Saída prevista","Chegada no destino","Retorno à filial","Observação","Informado por","Informado em"]];
+ for(const x of filtra()){const r=x.r;L.push([r.placa,r.filial,r.descricao,r.motorista||r.motorista_cad||"",NOME1[x.k],r.origem||"",r.destino||"",x.local,x.reg,x.uf,fdt(r.saida_prev),fdt(r.chegada_prev),fdt(r.retorno_prev),r.obs||"",r.informante||"",fdt(r.informado_em)])}
  const txt="﻿"+L.map(x=>x.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(";")).join("\r\n");
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/csv;charset=utf-8"}));
- const d=new Date();a.download=`relatorio-frota-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}.csv`;
+ const d=new Date();a.download=`painel-frota-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}.csv`;
  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
 });
 if(K.length<32){erro("Link incompleto. Peça o link correto ao administrador.");$("#atual").textContent=""}
-else{carrega();setInterval(carrega,60000)}
+else{(async()=>{await carregaRegioes();await carrega();await carregaGeo();if(S.length){S=D.map(prepara);render()}setInterval(carrega,60000)})()}
 }
 </script>
 </body>
