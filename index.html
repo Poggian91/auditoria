@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Auditoria Agroquima</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--card:rgba(22,33,54,.86);--card2:rgba(30,45,72,.9);--ln:rgba(140,160,190,.28);--ink:#fff;--mut:#c3cbd8;--az:#3d9be0;--ok:#2fb36a;--wa:#e0a321;--no:#e05a4f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.5 Ubuntu,"Segoe UI",Tahoma,sans-serif;overflow-x:clip;background:radial-gradient(1200px 600px at 50% -10%,#24406a 0%,transparent 70%),radial-gradient(900px 500px at 100% 100%,#18304f 0%,transparent 70%),linear-gradient(180deg,#14233a,#0c1524) fixed}
+.w{max-width:1100px;margin:0 auto;padding:0 18px}
+.hide{display:none!important}
+a{color:var(--az)}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--ln);background:var(--card2);padding:8px 16px;font-weight:500}
+button:hover{border-color:#fff}
+button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--az);outline-offset:2px}
+.p{background:var(--az);border-color:var(--az);color:#fff;font-weight:700}
+.dg{color:var(--no)}
+.f{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--ln);border-radius:10px;background:rgba(8,15,28,.7)}
+textarea.f{min-height:96px;resize:vertical;text-align:justify;line-height:1.5}
+select.f option{background:#14233a}
+label{display:block;font-size:14px;font-weight:500;color:var(--mut);margin-bottom:4px}
+.dica{font-size:13px;color:var(--mut);margin:6px 0 0;text-align:justify}
+.vz{border:1px dashed var(--ln);border-radius:12px;padding:30px 18px;text-align:center;color:var(--mut);background:rgba(22,33,54,.5)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<style>
+#login{min-height:100vh;display:grid;place-items:center;padding:24px}
+#login form{width:100%;max-width:380px;background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:30px 26px}
+#login img{width:150px;display:block;margin:0 auto 16px}
+#login h1{text-align:center;font-size:24px;margin:0 0 4px}
+#login p.s{text-align:center;color:var(--mut);margin:0 0 22px;font-size:15px}
+#login .c{margin-bottom:14px}
+#login button{width:100%;margin-top:6px}
+.err{color:#ffb4ad;font-size:14px;margin:10px 0 0;text-align:justify}
+</style>
+<section id="login" class="hide">
+<form id="lf" autocomplete="on">
+<img src="" data-logo alt="Agroquima">
+<h1>Auditoria Agroquima</h1>
+<p class="s">Acesso restrito</p>
+<div class="c"><label for="le">E-mail</label><input class="f" id="le" type="email" autocomplete="username" required></div>
+<div class="c"><label for="ls">Senha</label><input class="f" id="ls" type="password" autocomplete="current-password" required></div>
+<button class="p" type="submit" id="lb">Entrar</button>
+<p class="err hide" id="lerr"></p>
+<p class="dica" style="text-align:center;margin-top:16px">Esqueceu a senha? Fale com o administrador do sistema.</p>
+</form>
+</section>
+
+<!-- ============ APP ============ -->
+<div id="app" class="hide">
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;flex-wrap:wrap}
+.top a.lg{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:700}
+.top a.lg img{height:30px}
+.top .u{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--mut);font-size:14px}
+.top .u button{min-height:38px;padding:4px 12px;font-size:14px}
+#msg{margin:8px 0;padding:10px 14px;border-radius:10px;background:rgba(224,90,79,.18);border:1px solid var(--no);text-align:justify}
+#msg.ok{background:rgba(47,179,106,.15);border-color:var(--ok)}
+</style>
+<div class="w top">
+<a class="lg" href="#inicio"><img src="" data-logo alt=""><span>Auditoria Agroquima</span></a>
+<div class="u"><span id="unome"></span><button type="button" id="bsenha">Alterar senha</button><button type="button" id="bsair">Sair</button></div>
+</div>
+<div class="w"><div id="msg" class="hide"></div></div>
+
+<!-- INÍCIO -->
+<style>
+#vInicio header{text-align:center;padding:26px 0 20px}
+#vInicio header img{width:170px;display:block;margin:0 auto 20px}
+#vInicio h1{font-size:clamp(30px,5vw,40px);line-height:1.1;margin:0 0 8px}
+#vInicio header p{margin:0;color:var(--mut)}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px;padding-bottom:40px}
+.c{display:flex;flex-direction:column;gap:6px;background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:24px 22px;color:inherit;text-decoration:none;transition:border-color .15s,transform .15s}
+.c:hover,.c:focus-visible{border-color:#fff;transform:translateY(-3px);outline:none}
+.c .i{font-size:28px;line-height:1;margin-bottom:12px}
+.c b{font-size:19px;line-height:1.3}
+.c p{margin:0;color:var(--mut);font-size:15px;text-align:justify}
+</style>
+<section id="vInicio" class="w hide">
+<header><img src="" data-logo alt="Agroquima"><h1>Auditoria Agroquima</h1><p>Painéis internos de controle e auditoria</p></header>
+<div class="g" id="cards"></div>
+</section>
+
+<!-- ADMINISTRAÇÃO -->
+<style>
+.pg{padding:10px 0 50px}
+.pg h2{font-size:26px;margin:6px 0 6px}
+.pg h3{font-size:19px;margin:28px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--ln)}
+.box{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:18px}
+.fr{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+.mods{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:4px}
+.mods label{display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:400;margin:0;font-size:15px;min-height:32px}
+.mods input{width:20px;height:20px}
+.us{display:grid;gap:12px}
+.ur{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:16px;display:grid;gap:12px}
+.ur .h{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;align-items:center}
+.ur .h b{font-size:17px}
+.ur .h span{color:var(--mut);font-size:14px}
+.tag{font-size:12px;font-weight:700;border-radius:20px;padding:2px 10px;background:var(--ok);color:#fff}
+.tag.off{background:var(--no)}
+.ac{display:flex;flex-wrap:wrap;gap:8px}
+.ac button{min-height:40px;font-size:14px}
+.vt{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:500;min-height:44px}
+</style>
+<section id="vAdmin" class="w pg hide">
+<a href="#inicio" class="vt">← Início</a>
+<h2>Administração de usuários</h2>
+<p class="dica" style="max-width:760px">Cadastre as pessoas que podem entrar no sistema, escolha o papel de cada uma e marque os painéis que ela pode acessar. Somente administradores veem esta tela.</p>
+<h3>Novo usuário</h3>
+<form class="box" id="nf">
+<div class="fr">
+<div><label for="nn">Nome completo</label><input class="f" id="nn" required></div>
+<div><label for="ne">E-mail</label><input class="f" id="ne" type="email" required autocomplete="off"></div>
+<div><label for="ns">Senha inicial (mín. 8 caracteres)</label><input class="f" id="ns" type="text" minlength="8" required autocomplete="new-password"></div>
+<div><label for="np">Papel</label><select class="f" id="np"></select></div>
+</div>
+<div style="margin-top:12px"><label>Painéis que pode acessar</label><div class="mods" id="nm"></div></div>
+<div class="ac" style="margin-top:14px"><button class="p" type="submit" id="nb">Cadastrar usuário</button></div>
+<p class="dica" id="papdica"></p>
+</form>
+<h3>Usuários cadastrados</h3>
+<div class="us" id="ulist"><div class="vz">Carregando…</div></div>
+</section>
+
+<!-- RELATÓRIO DE VISITA -->
+<style>
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 18px}
+.tabs a{color:var(--mut);text-decoration:none;font-weight:500;padding:9px 18px;border:1px solid var(--ln);border-radius:30px;background:rgba(22,33,54,.6);min-height:44px;display:inline-flex;align-items:center}
+.tabs a[aria-selected=true]{background:#fff;color:#0f1a2b;border-color:#fff}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.bar input{flex:1 1 220px}
+.li{display:grid;gap:10px}
+.it{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:14px 16px;color:inherit;text-decoration:none}
+.it:hover{border-color:#fff}
+.it b{font-size:17px}
+.it span{color:var(--mut);font-size:14px}
+.st{font-size:13px;font-weight:700;border-radius:20px;padding:3px 10px;color:#fff;background:#5b6b80}
+.st.e{background:var(--wa);color:#1b1300}.st.a{background:var(--ok)}
+.fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:10px;margin-bottom:22px}
+.fg button{text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;background:var(--card)}
+.fg button em{font-style:normal;background:rgba(61,155,224,.2);color:#9fd0f5;border-radius:20px;padding:1px 9px;font-size:13px}
+.fg button[aria-pressed=true]{background:#fff;color:#0f1a2b;border-color:#fff}
+.rs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-bottom:16px}
+.rs div{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px 14px}
+.rs b{display:block;font-size:26px;color:#9fd0f5;line-height:1.1}
+.rs span{font-size:14px;color:var(--mut)}
+.flt{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:14px}
+.flt>div{flex:1 1 220px}
+</style>
+<section id="vRel" class="w pg hide">
+<a href="#inicio" class="vt">← Início</a>
+<h2>Relatório de visita de apoio</h2>
+<p class="dica" style="max-width:760px">Check list administrativo e operacional 2026. O relatório é salvo automaticamente e pode ser alterado pelos auditores até ser finalizado. Depois de finalizado, fica travado e liberado para a assinatura do gerente e do supervisor.</p>
+<nav class="tabs"><a href="#relatorios" data-t="relatorios">Relatórios</a><a href="#filiais" data-t="filiais">Buscar por filial</a></nav>
+<div id="tRel">
+<div class="bar"><input class="f" id="busca" type="search" placeholder="Buscar por filial ou auditor" aria-label="Buscar"><button class="p" type="button" id="novo">+ Novo relatório</button></div>
+<div class="li" id="lista"><div class="vz">Carregando relatórios…</div></div>
+</div>
+<div id="tFil" class="hide">
+<div class="bar"><input class="f" id="fq" type="search" placeholder="Digite o número ou o nome da filial" aria-label="Procurar filial"></div>
+<div class="fg" id="fgr"></div>
+<div id="fres"></div>
+</div>
+</section>
+
+<!-- UM RELATÓRIO -->
+<style>
+.sv{float:right;font-size:13px;color:var(--mut);padding-top:12px}
+.cab{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:16px;margin:10px 0 22px}
+.q{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:16px;margin-bottom:14px}
+.q h4{display:flex;gap:10px;margin:0 0 10px;font-size:16px;font-weight:500;line-height:1.45;text-align:justify}
+.q h4 i{flex:none;font-style:normal;background:var(--az);color:#fff;border-radius:8px;min-width:30px;height:30px;display:grid;place-items:center;font-weight:700;font-size:14px}
+.q h4 span{flex:1}
+.ops{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.ops button{font-size:14px;padding:6px 12px;min-height:40px}
+.ops button[aria-pressed=true][data-v=c]{background:var(--ok);border-color:var(--ok)}
+.ops button[aria-pressed=true][data-v=p]{background:var(--wa);border-color:var(--wa);color:#1b1300}
+.ops button[aria-pressed=true][data-v=n]{background:var(--no);border-color:var(--no)}
+.ops button[aria-pressed=true][data-v=x]{background:#5b6b80;border-color:#5b6b80}
+.ax{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:rgba(61,155,224,.18);border-radius:8px;padding:4px 4px 4px 10px;font-size:14px}
+.chip a{color:#9fd0f5;word-break:break-word}
+.chip button{min-height:30px;padding:0 8px;border:0;background:none;color:var(--no);font-weight:700}
+.up{font-size:14px;min-height:40px;display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--az);color:#9fd0f5;border-radius:10px;padding:6px 12px;cursor:pointer;font-weight:500;margin:0}
+.up input{display:none}
+.pg h3.s{font-size:20px;margin:30px 0 12px;padding-bottom:6px;border-bottom:2px solid var(--az)}
+.fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.fotos figure{margin:0;position:relative;border:1px solid var(--ln);border-radius:10px;overflow:hidden;aspect-ratio:4/3;background:var(--card)}
+.fotos img{width:100%;height:100%;object-fit:cover;display:block}
+.fotos button{position:absolute;top:6px;right:6px;min-height:32px;padding:2px 10px;background:rgba(0,0,0,.6);border:0}
+.ass{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+.as{border:1px solid var(--ln);border-radius:12px;padding:16px;background:var(--card)}
+.as h5{margin:0 0 8px;font-size:16px}
+.as .okk{color:var(--ok);font-weight:700}
+.as p{margin:6px 0;text-align:justify;font-size:15px}
+.as .dec{display:flex;gap:8px;align-items:flex-start;font-size:14px;text-align:justify;margin:10px 0;color:var(--ink)}
+.as .dec input{width:22px;height:22px;flex:none;margin-top:1px}
+.acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.lk{background:rgba(61,155,224,.12);border:1px solid var(--az);border-radius:12px;padding:14px 16px;margin-top:16px}
+.lk p{margin:0 0 10px;text-align:justify}
+.lk code{display:block;background:rgba(8,15,28,.7);border:1px solid var(--ln);border-radius:8px;padding:8px 10px;font-size:14px;overflow-wrap:anywhere;margin-bottom:10px}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:18px;z-index:9}
+.dlg>div{background:#16233a;border:1px solid var(--ln);border-radius:14px;padding:20px;max-width:440px;width:100%}
+.dlg p{text-align:justify;margin:0 0 16px}
+.dlg .acoes{margin-top:0;justify-content:flex-end}
+</style>
+<section id="vUm" class="w pg hide">
+<a href="#relatorios" class="vt">← Todos os relatórios</a><span class="sv" id="sv"></span>
+<p class="dica" id="alt"></p>
+<div class="cab">
+<div><label for="h_filial">Filial</label><select class="f" id="h_filial" data-h="filial"></select></div>
+<div><label for="h_data">Data da visita</label><input class="f" id="h_data" data-h="data" type="date"></div>
+<div><label for="h_auditor">Auditor</label><select class="f" id="h_auditor" data-h="auditor"></select></div>
+</div>
+<div id="qs"></div>
+<h3 class="s">Fotos da filial</h3>
+<label class="up" id="fup"><input type="file" accept="image/*" multiple id="fin">+ Adicionar fotos</label>
+<div class="fotos" id="fotos"></div>
+<h3 class="s">Assinaturas</h3>
+<div class="fr" style="margin-bottom:14px">
+<div><label for="h_local">Local</label><input class="f" id="h_local" data-h="local" placeholder="Ex.: Imperatriz/MA"></div>
+<div><label for="h_gerente">Gerente comercial</label><input class="f" id="h_gerente" data-h="gerente" placeholder="Nome do gerente"></div>
+<div><label for="h_supervisor">Supervisor(a) administrativo(a)</label><input class="f" id="h_supervisor" data-h="supervisor" placeholder="Nome do supervisor"></div>
+</div>
+<div class="ass" id="ass"></div>
+<div id="lkbox"></div>
+<div class="acoes" id="acoes"></div>
+</section>
+
+<!-- ALTERAR SENHA -->
+<section id="vSenha" class="w pg hide">
+<a href="#inicio" class="vt">← Início</a>
+<h2>Alterar minha senha</h2>
+<form class="box" id="sf" style="max-width:440px;margin-top:14px">
+<div style="margin-bottom:12px"><label for="s1">Nova senha (mín. 8 caracteres)</label><input class="f" id="s1" type="password" minlength="8" required autocomplete="new-password"></div>
+<div style="margin-bottom:12px"><label for="s2">Repita a nova senha</label><input class="f" id="s2" type="password" minlength="8" required autocomplete="new-password"></div>
+<button class="p" type="submit">Salvar nova senha</button>
+</form>
+</section>
+</div>
+<div id="dlg"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+<script>
+{
+for(const i of document.querySelectorAll("img[data-logo]"))i.src="data:image/png;base64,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";
+const SB_URL="https://zpgmiyuybnlelwklyqym.supabase.co";
+const SB_KEY="sb_publishable_GukAjjyTHCxmQX_r-hYSig_9ASIDKys";
+const SITE=location.origin+location.pathname;
+const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+
+/* ---------- configuração ---------- */
+const MODULOS=[
+ {id:"relatorio_visita",i:"📷",t:"Relatório de visita de apoio",d:"Check list administrativo e operacional das filiais, com anexos, fotos, busca por filial e assinatura do gerente e do supervisor.",h:"#relatorios"}
+];
+const PAPEIS={admin:"Administrador",auditor:"Auditor",assinante:"Assinante (gerente / supervisor)",leitor:"Somente leitura"};
+const PAPDICA={admin:"Vê e faz tudo, inclusive cadastrar usuários e dar permissões.",auditor:"Cria e preenche relatórios nos painéis liberados e pode finalizá-los.",assinante:"Lê os relatórios liberados e assina como gerente ou supervisor depois de finalizados.",leitor:"Apenas consulta os painéis liberados, sem alterar nada."};
+const FILIAIS=["F1 – Matriz","F3 – Araguaína/TO","F4 – Rio Verde/GO","F5 – Uberlândia/MG","F10 – Marabá/PA","F11 – Jataí/GO","F12 – Cristalina/GO","F13 – Fábrica Sementes","F14 – Redenção/PA","F16 – Imperatriz/MA","F17 – Barra do Garças/MT","F18 – Administração","F19 – Palmas/TO","F21 – Mozarlândia/GO","F22 – Paragominas/PA","F23 – São Félix do Xingu/PA","F24 – Fábrica Aparecida de Goiânia/GO","F25 – Fábrica Cuiabá/MT","F27 – Uruaçu/GO","F28 – Morrinhos/GO","F29 – Confresa/MT","F30 – Formosa/GO","F31 – Jussara/GO","F32 – Xinguara/PA","F34 – Porangatu/GO","F35 – Pontes e Lacerda/MT","F36 – Goianira/GO","F37 – Canarana/MT","F38 – Gurupi/TO","F40 – Rialma/GO","F41 – Altamira/PA","F42 – Indaiatuba/SP"];
+const AUDITORES=["Carlos Pogian","Patrick Lima","João Vitor","Fábio Ribeiro","Guilherme Carvalho"];
+const Q=[
+ ["O plano de ação está sendo executado? Anexar o plano de ação neste documento.","Anexe o plano de ação."],
+ ["Foi feito inventário no estoque nesta data? As divergências apresentadas no último inventário foram esclarecidas?"],
+ ["Existem notas fiscais faturadas há mais de 01 dia sem o início da entrega dos produtos?"],
+ ["Foi feita conferência no caixa nesta data? Houve divergência?"],
+ ["O controle de data de validade do estoque está sendo executado com eficácia? A planilha está atualizada quando confrontada com o estoque? Existe produto vencido na filial? Colocar o gráfico para demonstração dos produtos vencidos e a vencer demonstrando o histórico. Verificar estoque que possa estar armazenado fora da filial.","Anexe o gráfico de vencidos e a vencer."],
+ ["Existem produtos avariados no estoque? Existe programação para retirada dos mesmos da filial?"],
+ ["O arquivo de canhotos de notas fiscais está organizado e baixado no sistema? Está faltando canhotos no arquivo? Os canhotos estão sendo assinados legivelmente e com datas de entrega? Coletar amostra quantitativa.","Informe a amostra coletada."],
+ ["A planilha de controle de documentos está atualizada? A filial possui alguma licença vencida? Há algum processo de renovação em andamento?"],
+ ["O sistema de segurança está funcionando? Existe no mínimo 30 dias de arquivo?"],
+ ["Os funcionários estão usando os EPIs e uniformes? Verificar planilha de controle de recebimento e saída de EPIs."],
+ ["A filial apresenta alguma avaria no prédio? Necessita ou está passando pelos processos de reforma, pintura ou manutenção?"],
+ ["A filial está dentro dos padrões de organização e limpeza estabelecidos pelo Programa 5S? Observar o acúmulo de lixo, entulho e sujeira na loja, administração e depósito."],
+ ["Os procedimentos de cobrança com acompanhamento do Borderô estão sendo realizados na filial? Houve queda no D60? Quem é o responsável pela cobrança da filial e como é feita?"],
+ ["Verificar o percentual de Devolução X Faturamento nas filiais nos últimos meses."],
+ ["Verificar os documentos referentes à Terceirização (NF e documentos das ERCs). A filial está com processo de contratação de novos ERCs? Descrever o status das contratações."],
+ ["Análise da planilha orçamentária mensal (verificar a planilha orçamentária e apontar as contas que apresentam desvios fora da média). Verificar os desvios acumulados do planejado e do real até a data desta visita."],
+ ["Verificar estatística de coleta de assinatura de pedidos."],
+ ["Verificar pendências referentes à entrega futura da filial, apresentar planilha.","Anexe a planilha de entrega futura."],
+ ["As estruturas porta-paletes estão em perfeito estado de conservação e segurança? Em caso negativo, existe alguma tratativa para a resolução da não conformidade?"],
+ ["Observações gerais da filial.",null,1]
+];
+const OPS=[["c","Conforme"],["p","Parcial"],["n","Não conforme"],["x","Não se aplica"]];
+const PAP={gerente:"Gerente comercial",supervisor:"Supervisor(a) administrativo(a)"};
+
+/* ---------- utilidades ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fd=d=>{if(!d)return"";const[a,m,x]=String(d).slice(0,10).split("-");return`${x}/${m}/${a}`};
+const fdt=t=>t?new Date(t).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"";
+const hoje=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+const sem=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const opts=(arr,v,ph)=>`<option value="">${ph}</option>`+[...new Set([...arr,...(v&&!arr.includes(v)?[v]:[])])].map(x=>`<option${x===v?" selected":""}>${esc(x)}</option>`).join("");
+let msgT;
+function msg(t,ok){const m=$("#msg");clearTimeout(msgT);if(!t){m.classList.add("hide");return}m.textContent=t;m.className=ok?"ok":"";if(ok)msgT=setTimeout(()=>m.classList.add("hide"),4000)}
+function confirma(t,fn,ok="Confirmar"){
+ $("#dlg").innerHTML=`<div class="dlg" role="dialog" aria-modal="true"><div><p>${esc(t)}</p><div class="acoes">${fn?`<button type="button" id="dn">Cancelar</button><button type="button" class="p" id="dy">${esc(ok)}</button>`:`<button type="button" class="p" id="dn">Entendi</button>`}</div></div></div>`;
+ $("#dn").onclick=()=>$("#dlg").innerHTML="";
+ if(fn)$("#dy").onclick=()=>{$("#dlg").innerHTML="";fn()};
+ ($("#dy")||$("#dn")).focus();
+}
+function pedeTexto(t,fn){
+ $("#dlg").innerHTML=`<div class="dlg" role="dialog" aria-modal="true"><div><p>${esc(t)}</p><input class="f" id="dt" type="text" minlength="8" autocomplete="new-password" style="margin-bottom:14px"><div class="acoes"><button type="button" id="dn">Cancelar</button><button type="button" class="p" id="dy">Salvar</button></div></div></div>`;
+ $("#dn").onclick=()=>$("#dlg").innerHTML="";
+ $("#dy").onclick=()=>{const v=$("#dt").value;$("#dlg").innerHTML="";fn(v)};
+ $("#dt").focus();
+}
+const erroTxt=e=>{const m=(e&&(e.message||e.error_description))||String(e||"");if(/finalizado/i.test(m))return"Este relatório já foi finalizado e não pode mais ser alterado.";if(/row-level|permission|violat/i.test(m))return"Você não tem permissão para esta ação.";return m};
+
+/* ---------- sessão ---------- */
+let ME=null,PERFIS={};
+const ehAdmin=()=>ME&&ME.papel==="admin";
+const temMod=m=>ME&&(ME.papel==="admin"||(ME.modulos||[]).includes(m));
+const podeEditar=()=>ME&&["admin","auditor"].includes(ME.papel);
+const podeAssinar=()=>ME&&["admin","assinante"].includes(ME.papel);
+
+$("#lf").addEventListener("submit",async e=>{
+ e.preventDefault();$("#lerr").classList.add("hide");$("#lb").disabled=true;$("#lb").textContent="Entrando…";
+ const {error}=await sb.auth.signInWithPassword({email:$("#le").value.trim().toLowerCase(),password:$("#ls").value});
+ $("#lb").disabled=false;$("#lb").textContent="Entrar";
+ if(error){$("#lerr").textContent=/invalid/i.test(error.message)?"E-mail ou senha incorretos.":/banned/i.test(error.message)?"Seu acesso está bloqueado. Fale com o administrador.":error.message;$("#lerr").classList.remove("hide");return}
+ $("#ls").value="";
+});
+$("#bsair").onclick=async()=>{await sb.auth.signOut();location.hash="";};
+$("#bsenha").onclick=()=>location.hash="#senha";
+$("#sf").addEventListener("submit",async e=>{
+ e.preventDefault();
+ if($("#s1").value!==$("#s2").value)return confirma("As duas senhas não são iguais.",null);
+ const {error}=await sb.auth.updateUser({password:$("#s1").value});
+ if(error)return confirma("Não foi possível alterar: "+error.message,null);
+ $("#s1").value=$("#s2").value="";msg("Senha alterada com sucesso.",true);location.hash="#inicio";
+});
+
+async function carregarPerfil(user){
+ const {data,error}=await sb.from("perfis").select("*").eq("id",user.id).maybeSingle();
+ if(error||!data||!data.ativo){
+  $("#login").classList.remove("hide");$("#app").classList.add("hide");
+  $("#lerr").textContent=error?("Erro ao carregar o perfil: "+error.message):"Seu usuário ainda não tem acesso liberado. Fale com o administrador.";
+  $("#lerr").classList.remove("hide");await sb.auth.signOut();return;
+ }
+ ME=data;$("#unome").textContent=ME.nome;
+ $("#login").classList.add("hide");$("#app").classList.remove("hide");
+ await carregarPerfis();rota();
+}
+async function carregarPerfis(){const {data}=await sb.from("perfis").select("id,nome,email,papel,modulos,ativo,criado_em").order("nome");PERFIS={};for(const p of data||[])PERFIS[p.id]=p;return data||[]}
+const nomeDe=id=>(PERFIS[id]||{}).nome||"";
+
+let iniciado=false;
+sb.auth.onAuthStateChange((ev,sess)=>{
+ if(ev==="SIGNED_OUT"||!sess){ME=null;sairRel();$("#app").classList.add("hide");$("#login").classList.remove("hide");return}
+ if(ev==="SIGNED_IN"||ev==="INITIAL_SESSION"){if(!ME||ME.id!==sess.user.id)setTimeout(()=>carregarPerfil(sess.user),0)}
+});
+sb.auth.getSession().then(({data})=>{if(!data.session){$("#login").classList.remove("hide")}});
+
+/* ---------- rotas ---------- */
+const VIEWS=["vInicio","vAdmin","vRel","vUm","vSenha"];
+function mostra(v){for(const x of VIEWS)$("#"+x).classList.toggle("hide",x!==v)}
+function rota(){
+ if(!ME)return;
+ const h=location.hash.slice(1)||"inicio";
+ if(h.startsWith("rel-")){if(!temMod("relatorio_visita"))return negado();mostra("vUm");abrirRel(h.slice(4));return}
+ sairRel();
+ if(h==="admin"){if(!ehAdmin())return negado();mostra("vAdmin");montaAdmin();return}
+ if(h==="relatorios"||h==="filiais"){if(!temMod("relatorio_visita"))return negado();mostra("vRel");abaRel(h);return}
+ if(h==="senha"){mostra("vSenha");return}
+ mostra("vInicio");montaInicio();
+}
+function negado(){location.hash="#inicio";msg("Você não tem acesso a este painel.")}
+addEventListener("hashchange",()=>{msg("");rota();scrollTo(0,0)});
+
+/* ---------- início ---------- */
+function montaInicio(){
+ const cs=MODULOS.filter(m=>temMod(m.id)).map(m=>`<a class="c" href="${m.h}"><span class="i" aria-hidden="true">${m.i}</span><b>${esc(m.t)}</b><p>${esc(m.d)}</p></a>`);
+ if(ehAdmin())cs.push(`<a class="c" href="#admin"><span class="i" aria-hidden="true">🔐</span><b>Administração</b><p>Cadastrar usuários, redefinir senhas e escolher o que cada pessoa pode acessar.</p></a>`);
+ $("#cards").innerHTML=cs.length?cs.join(""):`<div class="vz">Nenhum painel liberado para o seu usuário ainda. Fale com o administrador.</div>`;
+}
+
+/* ---------- administração ---------- */
+const modChecks=(sel,pref)=>MODULOS.map(m=>`<label><input type="checkbox" data-m="${m.id}" ${sel.includes(m.id)?"checked":""} ${pref||""}>${esc(m.t)}</label>`).join("");
+$("#np").innerHTML=Object.entries(PAPEIS).map(([k,v])=>`<option value="${k}" ${k==="auditor"?"selected":""}>${esc(v)}</option>`).join("");
+const papDica=()=>$("#papdica").textContent=PAPDICA[$("#np").value]+(($("#np").value==="admin")?" O administrador acessa todos os painéis.":"");
+$("#np").addEventListener("change",papDica);
+async function chamaFn(body){
+ const {data,error}=await sb.functions.invoke("admin-usuarios",{body});
+ if(error){let m=error.message;try{const j=await error.context.json();m=j.erro||m}catch{}throw new Error(m)}
+ if(data&&data.erro)throw new Error(data.erro);
+ return data;
+}
+async function montaAdmin(){
+ $("#nm").innerHTML=modChecks([]);papDica();
+ const us=await carregarPerfis();
+ $("#ulist").innerHTML=us.length?us.map(u=>`<div class="ur" data-u="${esc(u.id)}">
+  <div class="h"><div><b>${esc(u.nome)}</b><br><span>${esc(u.email)}</span></div><span class="tag ${u.ativo?"":"off"}">${u.ativo?"Ativo":"Bloqueado"}</span></div>
+  <div class="fr"><div><label>Nome</label><input class="f" data-k="nome" value="${esc(u.nome)}"></div><div><label>Papel</label><select class="f" data-k="papel">${Object.entries(PAPEIS).map(([k,v])=>`<option value="${k}" ${k===u.papel?"selected":""}>${esc(v)}</option>`).join("")}</select></div></div>
+  <div><label>Painéis que pode acessar</label><div class="mods">${modChecks(u.modulos||[])}</div></div>
+  <div class="ac"><button type="button" class="p" data-a="salvar">Salvar alterações</button><button type="button" data-a="senha">Redefinir senha</button>${u.id===ME.id?"":`<button type="button" data-a="ativo" class="${u.ativo?"dg":""}">${u.ativo?"Bloquear acesso":"Desbloquear acesso"}</button>`}</div>
+ </div>`).join(""):`<div class="vz">Nenhum usuário.</div>`;
+}
+$("#nf").addEventListener("submit",async e=>{
+ e.preventDefault();const b=$("#nb");b.disabled=true;b.textContent="Cadastrando…";
+ try{
+  await chamaFn({acao:"criar",nome:$("#nn").value.trim(),email:$("#ne").value.trim(),senha:$("#ns").value,papel:$("#np").value,modulos:[...$("#nm").querySelectorAll("input:checked")].map(i=>i.dataset.m)});
+  msg(`Usuário ${$("#nn").value.trim()} cadastrado. Envie a ele o endereço do site, o e-mail e a senha inicial.`,true);
+  $("#nf").reset();$("#np").value="auditor";montaAdmin();
+ }catch(err){confirma("Não foi possível cadastrar: "+err.message,null)}
+ b.disabled=false;b.textContent="Cadastrar usuário";
+});
+$("#ulist").addEventListener("click",async e=>{
+ const b=e.target.closest("button[data-a]");if(!b)return;
+ const card=b.closest("[data-u]"),id=card.dataset.u,u=PERFIS[id];
+ if(b.dataset.a==="salvar"){
+  const nome=card.querySelector("[data-k=nome]").value.trim(),papel=card.querySelector("[data-k=papel]").value;
+  const modulos=[...card.querySelectorAll(".mods input:checked")].map(i=>i.dataset.m);
+  b.disabled=true;const {error}=await sb.from("perfis").update({nome,papel,modulos}).eq("id",id);b.disabled=false;
+  if(error)return confirma("Não foi possível salvar: "+erroTxt(error),null);
+  msg("Permissões de "+nome+" salvas.",true);montaAdmin();
+ }else if(b.dataset.a==="senha"){
+  pedeTexto(`Nova senha para ${u.nome} (mínimo 8 caracteres):`,async v=>{try{await chamaFn({acao:"senha",id,senha:v});msg("Senha de "+u.nome+" redefinida.",true)}catch(err){confirma("Não foi possível redefinir: "+err.message,null)}});
+ }else if(b.dataset.a==="ativo"){
+  const ativo=!u.ativo;
+  confirma(ativo?`Desbloquear o acesso de ${u.nome}?`:`Bloquear o acesso de ${u.nome}? Ele não conseguirá mais entrar no sistema.`,async()=>{try{await chamaFn({acao:"ativo",id,ativo});msg(ativo?"Acesso desbloqueado.":"Acesso bloqueado.",true);montaAdmin()}catch(err){confirma("Não foi possível alterar: "+err.message,null)}},ativo?"Desbloquear":"Bloquear");
+ }
+});
+
+/* ---------- lista de relatórios ---------- */
+let RELS=[],SIGS=[],chLista=null,FSEL=null,tmL;
+function stat(r){if(r.status!=="finalizado")return["Em andamento",""];const n=SIGS.filter(s=>s.relatorio_id===r.id).length;return n>=2?["Assinado","a"]:[`Aguardando assinaturas (${n}/2)`,"e"]}
+async function carregaLista(){
+ const [a,b]=await Promise.all([
+  sb.from("relatorios").select("id,filial,data,auditor,status,atualizado_em,atualizado_por").order("data",{ascending:false}),
+  sb.from("assinaturas").select("relatorio_id,papel")]);
+ if(a.error){$("#lista").innerHTML=`<div class="vz">Erro ao carregar: ${esc(a.error.message)}</div>`;return}
+ RELS=a.data||[];SIGS=b.data||[];renderLista();renderFilial();
+}
+function abaRel(h){
+ for(const a of document.querySelectorAll(".tabs a"))a.setAttribute("aria-selected",String(a.dataset.t===h));
+ $("#tRel").classList.toggle("hide",h!=="relatorios");$("#tFil").classList.toggle("hide",h!=="filiais");
+ $("#novo").classList.toggle("hide",!podeEditar());
+ carregaLista();
+ if(!chLista)chLista=sb.channel("lista").on("postgres_changes",{event:"*",schema:"public",table:"relatorios"},()=>{clearTimeout(tmL);tmL=setTimeout(carregaLista,800)}).on("postgres_changes",{event:"*",schema:"public",table:"assinaturas"},()=>{clearTimeout(tmL);tmL=setTimeout(carregaLista,800)}).subscribe();
+}
+function item(r){const[s,c]=stat(r);return`<a class="it" href="#rel-${esc(r.id)}"><div><b>${esc(r.filial||"Filial não informada")}</b><br><span>${esc(fd(r.data))}${r.auditor?" · Auditor: "+esc(r.auditor):""}${r.atualizado_em?" · Alterado em "+esc(fdt(r.atualizado_em))+(nomeDe(r.atualizado_por)?" por "+esc(nomeDe(r.atualizado_por)):""):""}</span></div><span class="st ${c}">${s}</span></a>`}
+function renderLista(){
+ const t=sem($("#busca").value.trim());
+ const rs=RELS.filter(r=>!t||sem(r.filial+" "+r.auditor).includes(t));
+ $("#lista").innerHTML=rs.length?rs.map(item).join(""):`<div class="vz">${RELS.length?"Nenhum relatório encontrado.":"Nenhum relatório ainda."+(podeEditar()?" Clique em “Novo relatório” para começar.":"")}</div>`;
+}
+$("#busca").addEventListener("input",renderLista);
+$("#fq").addEventListener("input",renderFilial);
+function renderFilial(){
+ const q=sem($("#fq").value.trim());
+ $("#fgr").innerHTML=FILIAIS.filter(f=>!q||sem(f).includes(q)).map(f=>`<button type="button" data-fil="${esc(f)}" aria-pressed="${f===FSEL}">${esc(f)}<em>${RELS.filter(r=>r.filial===f).length}</em></button>`).join("")||`<div class="vz">Nenhuma filial encontrada.</div>`;
+ if(!FSEL){$("#fres").innerHTML=`<div class="vz">Selecione uma filial para ver os relatórios de visita.</div>`;return}
+ const fa=$("#fa")?$("#fa").value:"";
+ const all=RELS.filter(r=>r.filial===FSEL),rs=all.filter(r=>!fa||r.auditor===fa);
+ const ass=all.filter(r=>stat(r)[1]==="a").length,ag=all.filter(r=>stat(r)[1]==="e").length;
+ const ult=all.map(r=>r.data).filter(Boolean).sort().pop();
+ $("#fres").innerHTML=`<h3>${esc(FSEL)}</h3><div class="rs"><div><b>${all.length}</b><span>visitas registradas</span></div><div><b>${ass}</b><span>assinadas</span></div><div><b>${ag}</b><span>aguardando assinatura</span></div><div><b>${ult?esc(fd(ult)):"—"}</b><span>última visita</span></div></div><div class="flt"><div><label for="fa">Filtrar por auditor</label><select class="f" id="fa">${opts(AUDITORES,fa,"Todos os auditores")}</select></div>${podeEditar()?`<button class="p" type="button" id="novof">+ Novo relatório desta filial</button>`:""}</div><div class="li">${rs.length?rs.map(item).join(""):`<div class="vz">Nenhum relatório para esta filial${fa?" com este auditor":""}.</div>`}</div>`;
+}
+$("#tFil").addEventListener("change",e=>{if(e.target.id==="fa")renderFilial()});
+$("#tFil").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.fil!==undefined){FSEL=b.dataset.fil;renderFilial()}else if(b.id==="novof")criar(FSEL)});
+$("#novo").onclick=()=>criar();
+async function criar(fil){
+ const {data,error}=await sb.from("relatorios").insert({filial:fil||"",data:hoje(),auditor:AUDITORES.find(a=>sem(a)===sem(ME.nome))||""}).select("id").single();
+ if(error)return confirma("Não foi possível criar o relatório: "+erroTxt(error),null);
+ location.hash="#rel-"+data.id;
+}
+
+/* ---------- um relatório ---------- */
+$("#qs").innerHTML=Q.map((q,i)=>`<div class="q"><h4><i>${i+1}</i><span>${q[0]}</span></h4>${q[2]?"":`<div class="ops" role="group" aria-label="Situação da pergunta ${i+1}">${OPS.map(o=>`<button type="button" data-q="${i+1}" data-v="${o[0]}" aria-pressed="false">${o[1]}</button>`).join("")}</div>`}<textarea class="f" data-q="${i+1}" aria-label="Resposta da pergunta ${i+1}" placeholder="${q[2]?"Escreva as observações gerais":"Descreva o que foi verificado"}"></textarea>${q[1]?`<p class="dica">${q[1]}</p>`:""}<div class="ax"><span class="axl" data-q="${i+1}"></span><label class="up"><input type="file" data-q="${i+1}" multiple>+ Anexar arquivo</label></div></div>`).join("");
+
+let R=null,RSIG=[],chUm=null,PEND={},SAVING=0,URLS={};
+const travado=()=>R&&R.status==="finalizado";
+const bloqueado=()=>travado()||!podeEditar();
+function sairRel(){if(chUm){sb.removeChannel(chUm);chUm=null}for(const k of Object.keys(PEND))roda(k);R=null;}
+async function abrirRel(id){
+ sairRel();$("#sv").textContent="Carregando…";$("#alt").textContent="";
+ const [a,b]=await Promise.all([sb.from("relatorios").select("*").eq("id",id).maybeSingle(),sb.from("assinaturas").select("*").eq("relatorio_id",id)]);
+ if(a.error||!a.data){msg("Relatório não encontrado ou sem acesso.");location.hash="#relatorios";return}
+ R=a.data;R.resp=R.resp||{};R.fotos=R.fotos||[];RSIG=b.data||[];
+ if(!Object.keys(PERFIS).length)await carregarPerfis();
+ preencher();$("#sv").textContent=travado()?"Finalizado":"Salvo";
+ chUm=sb.channel("rel-"+id)
+  .on("postgres_changes",{event:"UPDATE",schema:"public",table:"relatorios",filter:"id=eq."+id},p=>recebe(p.new))
+  .on("postgres_changes",{event:"*",schema:"public",table:"assinaturas",filter:"relatorio_id=eq."+id},async()=>{const {data}=await sb.from("assinaturas").select("*").eq("relatorio_id",id);RSIG=data||[];renderAss()})
+  .subscribe();
+}
+function recebe(row){
+ if(!R||row.id!==R.id)return;
+ const novo={...row,resp:{...(row.resp||{})},fotos:row.fotos||[]};
+ for(const k in PEND){if(k.startsWith("h:"))novo[k.slice(2)]=R[k.slice(2)];else if(k.startsWith("q:"))novo.resp[k.slice(2)]=R.resp[k.slice(2)];else if(k==="fotos")novo.fotos=R.fotos}
+ R=novo;preencher();
+}
+async function assinarUrls(paths){
+ const falta=paths.filter(p=>p&&!URLS[p]);if(!falta.length)return;
+ const {data}=await sb.storage.from("anexos").createSignedUrls(falta,3600);
+ for(const d of data||[])if(d.signedUrl)URLS[d.path]=d.signedUrl;
+}
+async function preencher(){
+ if(!R)return;
+ const a=document.activeElement,L=bloqueado();
+ if(a!==$("#h_filial"))$("#h_filial").innerHTML=opts(FILIAIS,R.filial,"Selecione a filial");
+ if(a!==$("#h_auditor"))$("#h_auditor").innerHTML=opts(AUDITORES,R.auditor,"Selecione o auditor");
+ for(const el of document.querySelectorAll("#vUm input[data-h]"))if(el!==a)el.value=R[el.dataset.h]||"";
+ for(const el of document.querySelectorAll("#vUm textarea[data-q]"))if(el!==a)el.value=(R.resp["q"+el.dataset.q]||{}).txt||"";
+ for(const b of document.querySelectorAll("#vUm .ops button"))b.setAttribute("aria-pressed",String((R.resp["q"+b.dataset.q]||{}).st===b.dataset.v));
+ for(const el of document.querySelectorAll("#vUm .f"))el.disabled=L;
+ for(const b of document.querySelectorAll("#vUm .ops button"))b.disabled=L;
+ for(const u of document.querySelectorAll("#vUm .up"))u.classList.toggle("hide",L);
+ const paths=[...Object.values(R.resp).flatMap(r=>(r&&r.ax||[]).map(x=>x.path)),...R.fotos.map(f=>f.path)];
+ await assinarUrls(paths);
+ for(const s of document.querySelectorAll("#vUm .axl")){const ax=(R.resp["q"+s.dataset.q]||{}).ax||[];s.innerHTML=ax.map((x,j)=>`<span class="chip"><a href="${esc(URLS[x.path]||"#")}" target="_blank" rel="noopener">${esc(x.nome)}</a>${L?"":`<button type="button" data-rq="${s.dataset.q}" data-j="${j}" aria-label="Remover anexo">×</button>`}</span>`).join("")}
+ $("#fotos").innerHTML=R.fotos.map((f,j)=>`<figure><a href="${esc(URLS[f.path]||"#")}" target="_blank" rel="noopener"><img src="${esc(URLS[f.path]||"")}" alt="Foto da filial ${j+1}" loading="lazy"></a>${L?"":`<button type="button" data-rf="${j}" aria-label="Remover foto">×</button>`}</figure>`).join("")||`<p class="dica">Nenhuma foto adicionada.</p>`;
+ $("#alt").textContent=(travado()?`Finalizado em ${fdt(R.finalizado_em)}${nomeDe(R.finalizado_por)?" por "+nomeDe(R.finalizado_por):""}. `:"")+`Última alteração em ${fdt(R.atualizado_em)}${nomeDe(R.atualizado_por)?" por "+nomeDe(R.atualizado_por):""}.`;
+ renderAss();
+}
+function renderAss(){
+ if(!R)return;
+ const s={};for(const g of RSIG)s[g.papel]=g;
+ $("#ass").innerHTML=Object.keys(PAP).map(p=>{
+  const g=s[p];
+  if(g)return`<div class="as"><h5>${PAP[p]}</h5><p class="okk">✓ De acordo</p><p>Assinado por <b>${esc(g.nome)}</b>${nomeDe(g.user_id)&&nomeDe(g.user_id)!==g.nome?` (usuário ${esc(nomeDe(g.user_id))})`:""} em ${esc(fdt(g.assinado_em))}.</p></div>`;
+  if(!travado())return`<div class="as"><h5>${PAP[p]}</h5><p>${esc(R[p]||"Nome não informado")}</p><p class="dica">A assinatura fica liberada depois que o relatório for finalizado.</p></div>`;
+  if(!podeAssinar())return`<div class="as"><h5>${PAP[p]}</h5><p>${esc(R[p]||"")}</p><p class="dica">Aguardando assinatura.</p></div>`;
+  return`<div class="as"><h5>${PAP[p]}</h5><p>${esc(R[p]||"")}</p><label for="n_${p}">Seu nome completo</label><input class="f" id="n_${p}" value="${esc(ME.nome)}"><label class="dec"><input type="checkbox" id="c_${p}">Declaro que li este relatório e estou de acordo com o que foi registrado.</label><button class="p" type="button" data-ass="${p}">Assinar como ${PAP[p].toLowerCase()}</button></div>`;
+ }).join("");
+ const ok=s.gerente&&s.supervisor;
+ $("#lkbox").innerHTML=travado()&&!ok?`<div class="lk"><p>Envie este link ao gerente e ao supervisor. Eles entram com o próprio usuário, leem o relatório e assinam no seu campo.</p><code id="lkt">${esc(SITE+"#rel-"+R.id)}</code><button type="button" class="p" id="cop">Copiar link</button></div>`:"";
+ const A=[];
+ if(!travado()&&podeEditar()){A.push(`<button type="button" id="salv">Salvar</button>`,`<button class="p" type="button" id="env">Finalizar e enviar para assinatura</button>`);if(ehAdmin())A.push(`<button type="button" id="exc" class="dg">Excluir relatório</button>`)}
+ $("#acoes").innerHTML=A.join("");
+}
+
+/* salvamento */
+function sv(t){$("#sv").textContent=t}
+function agenda(k,fn){clearTimeout((PEND[k]||{}).t);PEND[k]={t:setTimeout(()=>roda(k),700),fn};sv("Salvando…")}
+async function roda(k){
+ const p=PEND[k];if(!p)return;clearTimeout(p.t);SAVING++;
+ try{await p.fn();if(PEND[k]===p)delete PEND[k];sv("Salvo às "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}))}
+ catch(e){if(PEND[k]===p)delete PEND[k];sv("Não foi possível salvar");confirma(erroTxt(e),null)}
+ SAVING--;
+}
+async function salvaTudo(){await Promise.all(Object.keys(PEND).map(roda));while(SAVING)await new Promise(r=>setTimeout(r,100))}
+const salvaCampo=k=>{const id=R.id,v=R[k]||(k==="data"?null:"");agenda("h:"+k,async()=>{const {error}=await sb.from("relatorios").update({[k]:v}).eq("id",id);if(error)throw error})};
+const salvaQ=n=>{const q="q"+n,id=R.id,val=JSON.parse(JSON.stringify(R.resp[q]));agenda("q:"+q,async()=>{const {error}=await sb.rpc("salvar_resposta",{rel:id,q,val});if(error)throw error})};
+const salvaFotos=()=>{const id=R.id,f=R.fotos.slice();agenda("fotos",async()=>{const {error}=await sb.from("relatorios").update({fotos:f}).eq("id",id);if(error)throw error})};
+const resp=n=>(R.resp["q"+n]=R.resp["q"+n]||{st:"",txt:"",ax:[]});
+
+$("#vUm").addEventListener("input",e=>{
+ const el=e.target;if(!R||bloqueado())return;
+ if(el.matches("input[data-h]")){R[el.dataset.h]=el.value;salvaCampo(el.dataset.h)}
+ else if(el.matches("textarea[data-q]")){resp(el.dataset.q).txt=el.value;salvaQ(el.dataset.q)}
+});
+$("#vUm").addEventListener("change",async e=>{
+ const el=e.target;if(!R||bloqueado())return;
+ if(el.matches("select[data-h]")){R[el.dataset.h]=el.value;salvaCampo(el.dataset.h)}
+ else if(el.matches("input[type=file][data-q]")){const n=el.dataset.q;await subir([...el.files],x=>{resp(n).ax=[...(resp(n).ax||[]),x];salvaQ(n)});el.value=""}
+ else if(el.id==="fin"){await subir([...el.files],x=>{R.fotos=[...R.fotos,x];salvaFotos()});el.value=""}
+});
+async function subir(files,ok){
+ for(const f of files){
+  if(f.size>20*1024*1024){confirma(`O arquivo ${f.name} passa de 20 MB.`,null);continue}
+  sv("Enviando "+f.name+"…");
+  const nome=f.name.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\w.\-]+/g,"_").slice(-80);
+  const path=`${R.id}/${crypto.randomUUID()}-${nome}`;
+  const {error}=await sb.storage.from("anexos").upload(path,f,{contentType:f.type||"application/octet-stream",upsert:false});
+  if(error){confirma("Não foi possível enviar "+f.name+": "+erroTxt(error),null);continue}
+  ok({path,nome:f.name,tipo:f.type});await preencher();
+ }
+}
+$("#vUm").addEventListener("click",async e=>{
+ const b=e.target.closest("button");if(!b||!R)return;
+ if(b.dataset.v&&b.dataset.q&&!bloqueado()){const r=resp(b.dataset.q);r.st=r.st===b.dataset.v?"":b.dataset.v;preencher();salvaQ(b.dataset.q)}
+ else if(b.dataset.rq&&!bloqueado()){const r=resp(b.dataset.rq);r.ax=(r.ax||[]).filter((x,j)=>j!==+b.dataset.j);preencher();salvaQ(b.dataset.rq)}
+ else if(b.dataset.rf&&!bloqueado()){R.fotos=R.fotos.filter((x,j)=>j!==+b.dataset.rf);preencher();salvaFotos()}
+ else if(b.id==="salv"){await salvaTudo();b.textContent="Salvo ✓";setTimeout(()=>{if(b.isConnected)b.textContent="Salvar"},2000)}
+ else if(b.id==="env"){
+  const falta=[];if(!R.filial)falta.push("filial");if(!R.data)falta.push("data");if(!R.auditor)falta.push("auditor");if(!R.gerente)falta.push("nome do gerente");if(!R.supervisor)falta.push("nome do supervisor");
+  if(falta.length)return confirma(`Preencha antes de finalizar: ${falta.join(", ")}.`,null);
+  const semSt=Q.filter((q,i)=>!q[2]&&!(R.resp["q"+(i+1)]||{}).st).length;
+  confirma(`${semSt?`Há ${semSt} pergunta(s) sem situação marcada. `:""}Ao finalizar, o relatório não poderá mais ser alterado por ninguém e será liberado para as assinaturas do gerente e do supervisor. Deseja finalizar?`,async()=>{
+   await salvaTudo();const {error}=await sb.from("relatorios").update({status:"finalizado"}).eq("id",R.id);
+   if(error)return confirma("Não foi possível finalizar: "+erroTxt(error),null);
+   const {data}=await sb.from("relatorios").select("*").eq("id",R.id).single();if(data)recebe(data);msg("Relatório finalizado e liberado para assinatura.",true)},"Finalizar");
+ }
+ else if(b.id==="exc")confirma("Excluir este relatório? Essa ação não pode ser desfeita.",async()=>{const {error}=await sb.from("relatorios").delete().eq("id",R.id);if(error)return confirma("Não foi possível excluir: "+erroTxt(error),null);location.hash="#relatorios"},"Excluir");
+ else if(b.id==="cop"){try{await navigator.clipboard.writeText($("#lkt").textContent);b.textContent="Link copiado ✓"}catch{b.textContent="Selecione e copie o link acima"}}
+ else if(b.dataset.ass){
+  const p=b.dataset.ass,nome=$("#n_"+p).value.trim();
+  if(!nome)return confirma("Escreva seu nome completo para assinar.",null);
+  if(!$("#c_"+p).checked)return confirma("Marque a declaração de que está de acordo para assinar.",null);
+  b.disabled=true;b.textContent="Assinando…";
+  const {error}=await sb.from("assinaturas").insert({relatorio_id:R.id,papel:p,nome});
+  if(error){b.disabled=false;b.textContent="Assinar";return confirma(/duplicate|unique/i.test(error.message)?"Este campo já foi assinado.":"Não foi possível assinar: "+erroTxt(error),null)}
+  const {data}=await sb.from("assinaturas").select("*").eq("relatorio_id",R.id);RSIG=data||[];renderAss();msg("Assinatura registrada.",true);
+ }
+});
+}
+</script>
+</body>
+</html>
