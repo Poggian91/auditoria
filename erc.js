@@ -267,6 +267,7 @@ const st=document.createElement("style");st.textContent=`
 #erc .et small{color:var(--mut)}#erc .eb{display:flex;align-items:center;gap:8px;min-width:170px}#erc .eb span{display:block;height:10px;border-radius:0 4px 4px 0;background:var(--az);min-width:2px}#erc .eb em{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
 #erc .tag{display:inline-block;padding:2px 8px;border-radius:999px;font-weight:600}#erc .tag.ok{background:rgba(47,179,106,.2);color:#7fe0a7}#erc .tag.wa{background:rgba(224,163,33,.2);color:#ffd27a}#erc .tag.no{background:rgba(224,90,79,.22);color:#ff9b93}
 #erc .edt{margin-top:18px;padding:14px;border:1px solid var(--az);border-radius:14px;background:rgba(10,20,36,.5)}#erc .edh{display:flex;justify-content:space-between;align-items:center;gap:10px}#erc .edh h3{margin:0}
+#erc .eb{display:grid;grid-template-columns:minmax(60px,1fr) auto;min-width:150px}
 `;document.head.appendChild(st);
 
 /* ---------- rota ---------- */
