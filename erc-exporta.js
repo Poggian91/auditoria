@@ -29,8 +29,10 @@ function folha(X,linhas,larg,fmt){
  if(fmt)for(const [col,z] of Object.entries(fmt))for(let r=1;r<linhas.length;r++){const c=ws[col+(r+1)];if(c&&c.t==="n")c.z=z}
  return ws;
 }
-function excel(){
- const D=dados(),X=window.XLSX;if(!D||!X)return A.msg("Processe ou abra uma importação antes de baixar.");
+function lerXLSX(){return window.XLSX?Promise.resolve(window.XLSX):new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";s.integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw";s.crossOrigin="anonymous";s.onload=()=>ok(window.XLSX);s.onerror=no;document.head.appendChild(s)})}
+async function excel(){
+ const D=dados();if(!D)return A.msg("Processe ou abra uma importação antes de baixar.");
+ const X=await lerXLSX().catch(()=>null);if(!X)return A.msg("Não foi possível carregar o gerador de Excel; verifique a internet.");
  const wb=X.utils.book_new(),pc=v=>v==null||!isFinite(v)?null:Math.round(v*10)/1000,n1=v=>v==null?null:Math.round(v*10)/10;
  const t=[["Filial","Região","Entradas","Saídas","Ativos (média)","Turnover","Turnover de saída"],
   ...D.T.map(x=>[G.nomeF(x.f),G.SIG[x.f]?.r||"",x.adm,x.des,n1(x.med),pc(x.t),pc(x.ts)]),
