@@ -270,6 +270,7 @@ const st=document.createElement("style");st.textContent=`
 #erc .eb{display:grid;grid-template-columns:minmax(60px,1fr) auto;min-width:150px}
 `;document.head.appendChild(st);
 
+A.ERC={estado:()=>({RES,AN,ANO,FSEL,ATUAL}),turnover,nomeF,SIG};
 /* ---------- rota ---------- */
 const sec=document.createElement("section");sec.id="vErc";sec.className="w pg hide";
 sec.innerHTML=`<a href="#inicio" class="vt">← Início</a><div id="ercBox"></div>`;
