@@ -7,7 +7,8 @@ A.MODULOS.push({id:"erc_custos",i:"🤝",t:"Custos de ERC por filial",d:"Lê a p
 
 /* ---------- base ---------- */
 const BASE={"1":["MTZ","Matriz","Sul"],"3":["ARG","Araguaína","Norte"],"4":["RVD","Rio Verde","Sul"],"5":["UBR","Uberlândia","Sul"],"10":["MAR","Marabá","Norte"],"11":["JAT","Jataí","Sul"],"12":["CRI","Cristalina","Sul"],"13":["FAG","UBS","Sul"],"14":["RED","Redenção","Norte"],"16":["IMP","Imperatriz","Norte"],"17":["BAR","Barra do Garças","Sul"],"19":["PAL","Palmas","Norte"],"21":["MOZ","Mozarlândia","Sul"],"22":["PGM","Paragominas","Norte"],"23":["SFX","São Félix do Xingu","Norte"],"24":["FAP","Fábrica Aparecida","Sul"],"25":["FCB","Cuiabá","Sul"],"27":["URU","Uruaçu","Sul"],"28":["MOR","Morrinhos","Sul"],"29":["CON","Confresa","Norte"],"30":["FOR","Formosa","Sul"],"31":["JUS","Jussara","Sul"],"32":["XRA","Xinguara","Norte"],"34":["POR","Porangatu","Sul"],"35":["PLA","Pontes e Lacerda","Sul"],"36":["GRA","Goianira","Sul"],"37":["CAN","Canarana","Sul"],"38":["GUR","Gurupi","Sul"],"40":["RIA","Rialma","Sul"],"41":["ALT","Altamira","Norte"]};
-const SIG={};for(const [n,[s,l,r]] of Object.entries(BASE))SIG[s]={n,l,r};
+const RGN={MTZ:"Sergio Adriano",ARG:"Leandro Campos",RVD:"Wender Partata",UBR:"Nabio Barros",MAR:"Leandro Campos",JAT:"Wender Partata",CRI:"Nabio Barros",FAG:"Evandro Macedo",RED:"Leandro Campos",IMP:"Leandro Campos",BAR:"Mato Grosso",PAL:"Leandro Campos",MOZ:"Sergio Adriano",PGM:"Leandro Campos",SFX:"Leandro Campos",FAP:"Annapaulla Garcia",FCB:"Mato Grosso",URU:"Sergio Adriano",MOR:"Nabio Barros",CON:"Mato Grosso",FOR:"Nabio Barros",JUS:"Sergio Adriano",XRA:"Leandro Campos",POR:"Sergio Adriano",PLA:"Mato Grosso",CAN:"Mato Grosso",GUR:"Sergio Adriano",RIA:"Sergio Adriano",ALT:"Leandro Campos"};
+const SIG={};for(const [n,[s,l,r]] of Object.entries(BASE))SIG[s]={n,l,r,g:RGN[s]||""};
 const sigla=v=>{const s=String(v??"").trim().replace(/^F/i,"");return BASE[s]?BASE[s][0]:String(v??"").trim().toUpperCase()};
 const nomeF=s=>SIG[s]?`${s} – ${SIG[s].l}`:s;
 const E=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -116,6 +117,9 @@ function turnover(mp,ano){
 }
 
 /* ---------- estado e telas ---------- */
+let FIL={r:"",g:"",f:""};
+const passa=f=>(!FIL.r||SIG[f]?.r===FIL.r)&&(!FIL.g||SIG[f]?.g===FIL.g)&&(!FIL.f||f===FIL.f);
+const txtFiltro=()=>[FIL.r&&`Região ${FIL.r}`,FIL.g&&`Regional ${FIL.g}`,FIL.f&&`Filial ${nomeF(FIL.f)}`].filter(Boolean).join(" · ");
 let ARQ={req:null,cv:null},ROWS={req:[],cv:[]},RES=null,AN=null,ANO=null,FSEL=null,HIST=[],ATUAL=null;
 const $=s=>document.getElementById(s);
 function estrutura(){return`<div id="erc">
@@ -156,12 +160,12 @@ function abreRes(){
  AN=analisa(RES);
  const anos=[...new Set(RES.ev.filter(e=>e.data).map(e=>new Date(e.data).getUTCFullYear()))].sort();
  if(!anos.length)anos.push(new Date().getFullYear());
- if(!anos.includes(ANO))ANO=anos[anos.length-1];FSEL=null;desenha(anos);
+ if(!anos.includes(ANO))ANO=anos[anos.length-1];FSEL=null;FIL={r:"",g:"",f:""};desenha(anos);
 }
 const cor=v=>v==null?"":v>30?"no":v>15?"wa":"ok";
 function desenha(anos){
  anos=anos||[...new Set(RES.ev.filter(e=>e.data).map(e=>new Date(e.data).getUTCFullYear()))].sort();
- const T=AN.filiais.map(f=>({f,...turnover(AN.pessoas[f],ANO)})).sort((a,b)=>(b.t??-1)-(a.t??-1));
+ const T=AN.filiais.filter(passa).map(f=>({f,...turnover(AN.pessoas[f],ANO)})).sort((a,b)=>(b.t??-1)-(a.t??-1));
  const tot={adm:T.reduce((a,x)=>a+x.adm,0),des:T.reduce((a,x)=>a+x.des,0),med:T.reduce((a,x)=>a+x.med,0)};tot.t=tot.med?((tot.adm+tot.des)/2)/tot.med*100:null;tot.ts=tot.med?tot.des/tot.med*100:null;
  const max=Math.max(1,...T.map(x=>x.t||0));
  const nfin=RES.ev.filter(e=>!e.fin);
@@ -171,9 +175,18 @@ function desenha(anos){
  if(sc)avisos.push(["in",`${sc} ERCs têm desligamento sem a contratação na planilha: foram considerados ativos desde o início do período.`]);
  const so=T.reduce((a,x)=>a+x.soMov,0);
  if(so)avisos.push(["in",`${so} ERCs só aparecem em renovação, alteração cadastral ou transferência: foram considerados ativos o período todo.`]);
- const custo=RES.ercs.reduce((a,c)=>a+c.total,0),vend=RES.ercs.reduce((a,c)=>a+c.vendas,0);
+ const EF=RES.ercs.filter(c=>passa(c.filial));
+ const custo=EF.reduce((a,c)=>a+c.total,0),vend=EF.reduce((a,c)=>a+c.vendas,0);
+ const op=(l,v)=>l.map(x=>`<option value="${E(x[0])}"${x[0]===v?" selected":""}>${E(x[1])}</option>`).join("");
+ const fz=AN.filiais.filter(f=>(!FIL.r||SIG[f]?.r===FIL.r)&&(!FIL.g||SIG[f]?.g===FIL.g));
+ const gs=[...new Set(AN.filiais.filter(f=>!FIL.r||SIG[f]?.r===FIL.r).map(f=>SIG[f]?.g).filter(Boolean))].sort();
  $("eRes").innerHTML=`
-<div class="ebar"><label>Ano<select class="f" id="eAno">${anos.map(a=>`<option${a===ANO?" selected":""}>${a}</option>`).join("")}</select></label><span class="dica">${E(ATUAL?.titulo||"")}</span></div>
+<div class="ebar"><label>Ano<select class="f" id="eAno">${anos.map(a=>`<option${a===ANO?" selected":""}>${a}</option>`).join("")}</select></label>
+<label>Região<select class="f" id="eFr">${op([["","Todas"],["Norte","Norte"],["Sul","Sul"]],FIL.r)}</select></label>
+<label>Regional<select class="f" id="eFg">${op([["","Todas"],...gs.map(g=>[g,g])],FIL.g)}</select></label>
+<label>Filial<select class="f" id="eFf">${op([["","Todas"],...fz.map(f=>[f,nomeF(f)])],FIL.f)}</select></label>
+${FIL.r||FIL.g||FIL.f?`<button type="button" id="eFx">Limpar filtro</button>`:""}</div>
+<p class="dica">${E(ATUAL?.titulo||"")}${txtFiltro()?` · <b>Filtro: ${E(txtFiltro())}</b>`:""}</p>
 <div class="ekp">
  <div><small>Entradas ${ANO}</small><b>${tot.adm}</b></div><div><small>Saídas ${ANO}</small><b>${tot.des}</b></div>
  <div><small>ERCs ativos em média</small><b>${N(tot.med)}</b></div><div><small>Turnover ${ANO}</small><b>${P(tot.t)}</b></div>
@@ -182,11 +195,13 @@ function desenha(anos){
 ${avisos.length?`<details class="eav" open><summary>Avisos da leitura (${avisos.length})</summary><ul>${avisos.map(([c,t])=>`<li class="${c}">${E(t)}</li>`).join("")}</ul></details>`:`<p class="ok">Leitura sem avisos.</p>`}
 <h3>Turnover por filial – ${ANO}</h3>
 <p class="dica">Turnover = (entradas + saídas) ÷ 2 ÷ ERCs ativos em média × 100. Clique numa filial para ver o mês a mês e os custos.</p>
-<div class="etw"><table class="et"><thead><tr><th>Filial</th><th>Região</th><th class="n">Entradas</th><th class="n">Saídas</th><th class="n">Ativos (média)</th><th>Turnover</th><th class="n">Turnover de saída</th></tr></thead><tbody>
-${T.map(x=>`<tr data-f="${E(x.f)}" tabindex="0"${x.f===FSEL?' class="sel"':""}><td><b>${E(nomeF(x.f))}</b></td><td>${E(SIG[x.f]?.r||"")}</td><td class="n">${x.adm}</td><td class="n">${x.des}</td><td class="n">${N(x.med)}</td><td><div class="eb"><span style="width:${(x.t||0)/max*100}%"></span><em>${P(x.t)}</em></div></td><td class="n">${P(x.ts)}</td></tr>`).join("")}
+<div class="etw"><table class="et"><thead><tr><th>Filial</th><th>Região / regional</th><th class="n">Entradas</th><th class="n">Saídas</th><th class="n">Ativos (média)</th><th>Turnover</th><th class="n">Turnover de saída</th></tr></thead><tbody>
+${T.map(x=>`<tr data-f="${E(x.f)}" tabindex="0"${x.f===FSEL?' class="sel"':""}><td><b>${E(nomeF(x.f))}</b></td><td>${E(SIG[x.f]?.r||"")}<br><small>${E(SIG[x.f]?.g||"")}</small></td><td class="n">${x.adm}</td><td class="n">${x.des}</td><td class="n">${N(x.med)}</td><td><div class="eb"><span style="width:${(x.t||0)/max*100}%"></span><em>${P(x.t)}</em></div></td><td class="n">${P(x.ts)}</td></tr>`).join("")}
 </tbody><tfoot><tr><td><b>Total</b></td><td></td><td class="n">${tot.adm}</td><td class="n">${tot.des}</td><td class="n">${N(tot.med)}</td><td><b>${P(tot.t)}</b></td><td class="n">${P(tot.ts)}</td></tr></tfoot></table></div>
 <div id="eDet"></div>
-${RES.ercs.length?custos(RES.ercs,"Custo x venda por ERC (todas as filiais)"):""}`;
+${FIL.f?"":EF.length?custos(EF,txtFiltro()?"Custo x venda por ERC (filtro aplicado)":"Custo x venda por ERC (todas as filiais)"):RES.ercs.length?`<p class="dica">A planilha de custo x venda não tem ERCs no filtro escolhido.</p>`:""}`;
+ const muda=()=>{FIL={r:$("eFr").value,g:$("eFg").value,f:$("eFf").value};if(FIL.g&&!AN.filiais.some(f=>(!FIL.r||SIG[f]?.r===FIL.r)&&SIG[f]?.g===FIL.g))FIL.g="";if(FIL.f&&!passa(FIL.f))FIL.f="";FSEL=FIL.f||null;desenha(anos)};
+ $("eFr").onchange=muda;$("eFg").onchange=muda;$("eFf").onchange=muda;if($("eFx"))$("eFx").onclick=()=>{FIL={r:"",g:"",f:""};FSEL=null;desenha(anos)};
  $("eAno").onchange=e=>{ANO=+e.target.value;desenha(anos)};
  for(const tr of document.querySelectorAll("#eRes tr[data-f]")){const go=()=>{FSEL=tr.dataset.f;desenha(anos);$("eDet").scrollIntoView?.({behavior:"smooth",block:"start"})};tr.onclick=go;tr.onkeydown=e=>{if(e.key==="Enter")go()}}
  if(FSEL)detalhe(FSEL);
@@ -255,7 +270,7 @@ const st=document.createElement("style");st.textContent=`
 #erc .edrop.on,#erc .edrop:hover{border-color:var(--az);background:rgba(61,155,224,.08)}#erc .edrop small{color:var(--mut)}
 #erc .earq{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px}#erc .eq{font-size:14px;color:var(--mut)}#erc .eq b{color:#fff}
 #erc .ebt{display:flex;flex-wrap:wrap;gap:8px}#erc .ehist{max-width:560px}
-#erc .ebar{display:flex;align-items:end;gap:14px;flex-wrap:wrap;margin-top:8px}#erc .ebar label{max-width:140px}
+#erc .ebar{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-top:8px}#erc .ebar label{max-width:240px;margin:0}#erc .ebar label:first-child{max-width:110px}
 #erc .ekp{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0}
 #erc .ekp div{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px 14px}#erc .ekp small{display:block;color:var(--mut);font-size:13px}#erc .ekp b{font-size:28px;font-variant-numeric:tabular-nums}
 #erc .eav{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:10px 14px}#erc .eav summary{cursor:pointer;font-weight:600}
@@ -270,7 +285,7 @@ const st=document.createElement("style");st.textContent=`
 #erc .eb{display:grid;grid-template-columns:minmax(60px,1fr) auto;min-width:150px}
 `;document.head.appendChild(st);
 
-A.ERC={estado:()=>({RES,AN,ANO,FSEL,ATUAL}),turnover,nomeF,SIG};
+A.ERC={estado:()=>({RES,AN,ANO,FSEL,ATUAL,FIL}),turnover,nomeF,SIG,passa,txtFiltro};
 /* ---------- rota ---------- */
 const sec=document.createElement("section");sec.id="vErc";sec.className="w pg hide";
 sec.innerHTML=`<a href="#inicio" class="vt">← Início</a><div id="ercBox"></div>`;
