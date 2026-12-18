@@ -38,7 +38,8 @@ const dBR=v=>{if(v==null||v==="")return null;
  throw new Error("data inválida: "+t)};
 async function linhas(file){
  const X=await carregaXLSX();const buf=await file.arrayBuffer();
- const wb=X.read(buf,{cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];if(!ws)throw new Error("planilha vazia");
+ let wb;if(/\.(csv|txt)$/i.test(file.name||"")){let t;try{t=new TextDecoder("utf-8",{fatal:true}).decode(buf)}catch(e){t=new TextDecoder("windows-1252").decode(buf)}wb=X.read(t.replace(/^\uFEFF/,""),{type:"string",raw:true})}
+ else wb=X.read(buf,{cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];if(!ws)throw new Error("planilha vazia");
  return X.utils.sheet_to_json(ws,{defval:null,raw:true}).map(r=>{const o={};for(const k in r)o[chave(k)]=r[k];return o}).filter(r=>Object.values(r).some(v=>v!=null&&String(v).trim()!==""));
 }
 const REQ=["numero","filial","tipo","razaosocial","dtsolicitacao","status"];
