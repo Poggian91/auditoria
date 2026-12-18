@@ -15,12 +15,12 @@ const hoje=()=>new Date().toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"s
 /* monta os números do ano escolhido */
 function dados(){
  const S=G.estado();if(!S.RES||!S.AN)return null;
- const T=S.AN.filiais.map(f=>({f,...G.turnover(S.AN.pessoas[f],S.ANO)})).sort((a,b)=>(b.t??-1)-(a.t??-1));
+ const T=S.AN.filiais.filter(G.passa).map(f=>({f,...G.turnover(S.AN.pessoas[f],S.ANO)})).sort((a,b)=>(b.t??-1)-(a.t??-1));
  const tot={adm:T.reduce((a,x)=>a+x.adm,0),des:T.reduce((a,x)=>a+x.des,0),med:T.reduce((a,x)=>a+x.med,0)};
  tot.t=tot.med?((tot.adm+tot.des)/2)/tot.med*100:null;tot.ts=tot.med?tot.des/tot.med*100:null;
- const ercs=[...S.RES.ercs].map(c=>({...c,r:c.vendas?c.total/c.vendas*100:null,m:c.meses!=null&&+c.meses>0?+c.meses:null})).sort((a,b)=>(b.r??9e9)-(a.r??9e9));
+ const ercs=S.RES.ercs.filter(c=>G.passa(c.filial)).map(c=>({...c,r:c.vendas?c.total/c.vendas*100:null,m:c.meses!=null&&+c.meses>0?+c.meses:null})).sort((a,b)=>(b.r??9e9)-(a.r??9e9));
  const avisos=[...S.RES.erros,...S.RES.alertas,...S.AN.avisos,...[...document.querySelectorAll("#eRes .eav li")].map(l=>l.textContent)].filter((v,i,a)=>a.indexOf(v)===i);
- return {...S,T,tot,ercs,avisos};
+ return {...S,T,tot,ercs,avisos,filtro:G.txtFiltro()};
 }
 
 /* ---------- Excel ---------- */
@@ -34,10 +34,11 @@ async function excel(){
  const D=dados();if(!D)return A.msg("Processe ou abra uma importação antes de baixar.");
  const X=await lerXLSX().catch(()=>null);if(!X)return A.msg("Não foi possível carregar o gerador de Excel; verifique a internet.");
  const wb=X.utils.book_new(),pc=v=>v==null||!isFinite(v)?null:Math.round(v*10)/1000,n1=v=>v==null?null:Math.round(v*10)/10;
- const t=[["Filial","Região","Entradas","Saídas","Ativos (média)","Turnover","Turnover de saída"],
-  ...D.T.map(x=>[G.nomeF(x.f),G.SIG[x.f]?.r||"",x.adm,x.des,n1(x.med),pc(x.t),pc(x.ts)]),
-  ["Total","",D.tot.adm,D.tot.des,n1(D.tot.med),pc(D.tot.t),pc(D.tot.ts)]];
- X.utils.book_append_sheet(wb,folha(X,t,[26,8,10,8,14,11,16],{E:"0.0",F:"0.0%",G:"0.0%"}),`Turnover ${D.ANO}`);
+ const t=[["Filial","Região","Regional","Entradas","Saídas","Ativos (média)","Turnover","Turnover de saída"],
+  ...D.T.map(x=>[G.nomeF(x.f),G.SIG[x.f]?.r||"",G.SIG[x.f]?.g||"",x.adm,x.des,n1(x.med),pc(x.t),pc(x.ts)]),
+  ["Total","","",D.tot.adm,D.tot.des,n1(D.tot.med),pc(D.tot.t),pc(D.tot.ts)]];
+ if(D.filtro)t.push([],["Filtro: "+D.filtro]);
+ X.utils.book_append_sheet(wb,folha(X,t,[26,8,18,10,8,14,11,16],{F:"0.0",G:"0.0%",H:"0.0%"}),`Turnover ${D.ANO}`);
  const m=[["Filial","Mês","Ativos no início","Entradas","Saídas","Ativos no fim","Turnover do mês"]];
  for(const x of [...D.T].sort((a,b)=>a.f.localeCompare(b.f)))for(const k of x.meses)m.push([G.nomeF(x.f),k.m,k.hi,k.adm,k.des,k.hf,pc(k.t)]);
  X.utils.book_append_sheet(wb,folha(X,m,[26,9,15,10,8,13,16],{G:"0.0%"}),`Mês a mês ${D.ANO}`);
@@ -49,10 +50,10 @@ async function excel(){
   const ws=folha(X,c,[42,9,7,11,11,7,15,14,12,12,12,15,13,14,14],{G:'"R$" #,##0.00',H:'"R$" #,##0.00',I:'"R$" #,##0.00',J:'"R$" #,##0.00',K:'"R$" #,##0.00',L:'"R$" #,##0.00',M:"0.0%",N:'"R$" #,##0.00',O:'"R$" #,##0.00',D:"dd/mm/yyyy",E:"dd/mm/yyyy"});
   X.utils.book_append_sheet(wb,ws,"Custo x venda");
  }
- const mv=[["Data","Requisição","Filial","Tipo","ERC","Situação"],...[...D.RES.ev].sort((a,b)=>(a.data||0)-(b.data||0)).map(e=>[XD(e.data),e.num,e.filial,TX[e.tipo]||e.tipoTxt,e.nome||"(sem nome)",e.status])];
+ const mv=[["Data","Requisição","Filial","Tipo","ERC","Situação"],...D.RES.ev.filter(e=>G.passa(e.filial)).sort((a,b)=>(a.data||0)-(b.data||0)).map(e=>[XD(e.data),e.num,e.filial,TX[e.tipo]||e.tipoTxt,e.nome||"(sem nome)",e.status])];
  X.utils.book_append_sheet(wb,folha(X,mv,[11,11,7,24,46,34],{A:"dd/mm/yyyy"}),"Movimentos");
  X.utils.book_append_sheet(wb,folha(X,[["Avisos da leitura"],...D.avisos.map(a=>[a])],[160]),"Avisos");
- X.writeFile(wb,`Custos de ERC ${D.ANO}.xlsx`,{compression:true});
+ X.writeFile(wb,`Custos de ERC ${D.ANO}${D.filtro?" (filtrado)":""}.xlsx`,{compression:true});
 }
 
 /* ---------- PDF (impressão) ---------- */
@@ -62,12 +63,12 @@ function pdf(){
  const det=D.FSEL?D.T.find(x=>x.f===D.FSEL):null;
  const tv=D.ercs.reduce((a,e)=>a+e.vendas,0),tc=D.ercs.reduce((a,e)=>a+e.total,0);
  const faixa=r=>r==null?"":r>30?"no":r>15?"wa":"ok";
- const cab=t=>`<header><div class="lg">${logo?`<img src="${E(logo)}" alt="Agroquima">`:"<b>AGROQUIMA</b>"}</div><div><h1>${E(t)}</h1><p>Gerado em ${hoje()} · ${E(D.ATUAL?.titulo||"")}</p></div></header>`;
+ const cab=t=>`<header><div class="lg">${logo?`<img src="${E(logo)}" alt="Agroquima">`:"<b>AGROQUIMA</b>"}</div><div><h1>${E(t)}</h1><p>Gerado em ${hoje()} · ${E(D.ATUAL?.titulo||"")}${D.filtro?` · <b>Filtro: ${E(D.filtro)}</b>`:""}</p></div></header>`;
  let h=`<section class="pg">${cab(`Custos de ERC por filial – ${D.ANO}`)}
 <div class="kp"><div><small>Entradas</small><b>${D.tot.adm}</b></div><div><small>Saídas</small><b>${D.tot.des}</b></div><div><small>ERCs ativos em média</small><b>${N(D.tot.med)}</b></div><div><small>Turnover</small><b>${P(D.tot.t)}</b></div>${D.ercs.length?`<div><small>Custo dos ERCs / vendas</small><b>${P(tv?tc/tv*100:null)}</b></div>`:""}</div>
 <h2>Turnover por filial</h2><p class="nt">Turnover = (entradas + saídas) ÷ 2 ÷ ERCs ativos em média × 100.</p>
-<table><thead><tr><th>Filial</th><th>Região</th><th class="n">Entradas</th><th class="n">Saídas</th><th class="n">Ativos (média)</th><th class="n">Turnover</th><th class="n">Turnover de saída</th></tr></thead><tbody>
-${D.T.map(x=>`<tr><td>${E(G.nomeF(x.f))}</td><td>${E(G.SIG[x.f]?.r||"")}</td><td class="n">${x.adm}</td><td class="n">${x.des}</td><td class="n">${N(x.med)}</td><td class="n"><b>${P(x.t)}</b></td><td class="n">${P(x.ts)}</td></tr>`).join("")}
+<table><thead><tr><th>Filial</th><th>Região · regional</th><th class="n">Entradas</th><th class="n">Saídas</th><th class="n">Ativos (média)</th><th class="n">Turnover</th><th class="n">Turnover de saída</th></tr></thead><tbody>
+${D.T.map(x=>`<tr><td>${E(G.nomeF(x.f))}</td><td>${E(G.SIG[x.f]?.r||"")} · ${E(G.SIG[x.f]?.g||"")}</td><td class="n">${x.adm}</td><td class="n">${x.des}</td><td class="n">${N(x.med)}</td><td class="n"><b>${P(x.t)}</b></td><td class="n">${P(x.ts)}</td></tr>`).join("")}
 </tbody><tfoot><tr><td>Total</td><td></td><td class="n">${D.tot.adm}</td><td class="n">${D.tot.des}</td><td class="n">${N(D.tot.med)}</td><td class="n">${P(D.tot.t)}</td><td class="n">${P(D.tot.ts)}</td></tr></tfoot></table>
 ${D.avisos.length?`<h2>Avisos da leitura</h2><ul>${D.avisos.map(a=>`<li>${E(a)}</li>`).join("")}</ul>`:""}</section>`;
  if(det)h+=`<section class="pg">${cab(`${G.nomeF(det.f)} – mês a mês ${D.ANO}`)}
