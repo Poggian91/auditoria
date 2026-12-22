@@ -16,8 +16,8 @@ const hoje=()=>new Date().toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"s
 
 function lerXLSX(){return window.XLSX?Promise.resolve(window.XLSX):new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";s.integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw";s.crossOrigin="anonymous";s.onload=()=>ok(window.XLSX);s.onerror=()=>no(new Error("não foi possível carregar o leitor de planilhas; verifique a internet"));document.head.appendChild(s)})}
 const num=v=>{if(v==null||v==="")return 0;if(typeof v==="number")return v;const s=String(v).trim();const n=Number(s.includes(",")?s.replace(/\./g,"").replace(",","."):s);if(!isFinite(n))throw new Error("número inválido: "+v);return n};
-const COLS={dias:"diaspendentes",lim:"diaslimitexlinha",filial:"filialnf",ped:"npedido",cli:"cliente",nome:"nomecliente",cid:"cidade",prod:"produto",desc:"descricaoproduto",saldo:"saldo",pu:"pesounit",pt:"pesototal",tipo:"tipoentrega",linha:"linha",sub:"sublinha"};
-const OPC={emissao:"emissaonf",vend:"nomevendedor",titulo:"vlrsaldotitulo",frete:"valorfrete",desd:"desd"};
+const COLS={dias:"diaspendentes",lim:"diaslimitexlinha",filial:"filialnf",ped:"npedido",cli:"cliente",nome:"nomecliente",cid:"cidade",prod:"produto",desc:"descricaoproduto",saldo:"saldo",pu:"pesounit",tipo:"tipoentrega",linha:"linha",sub:"sublinha"};
+const OPC={pt:"pesototal",emissao:"emissaonf",vend:"nomevendedor",titulo:"vlrsaldotitulo",frete:"valorfrete",desd:"desd"};
 
 /* ---------- leitura ---------- */
 async function ler(file){
@@ -32,9 +32,9 @@ async function ler(file){
  const itens=[],erros=[];
  rows.slice(hi+1).forEach((r,i)=>{if(!r||r[P.ped]==null||String(r[P.ped]).trim()==="")return;try{
   const it={id:itens.length,dias:num(r[P.dias]),lim:num(r[P.lim]),filial:tx(P.sigla>=0?r[P.sigla]:r[P.filial]),ped:tx(r[P.ped])+(P.desd>=0&&num(r[P.desd])?"/"+num(r[P.desd]):""),
-   cli:tx(r[P.cli]),nome:tx(r[P.nome]),cid:tx(r[P.cid]),prod:tx(r[P.prod]),desc:tx(r[P.desc]),saldo:num(r[P.saldo]),pu:num(r[P.pu]),kg:num(r[P.pt]),tipo:tx(r[P.tipo]),
+   cli:tx(r[P.cli]),nome:tx(r[P.nome]),cid:tx(r[P.cid]),prod:tx(r[P.prod]),desc:tx(r[P.desc]),saldo:num(r[P.saldo]),pu:num(r[P.pu]),kg:P.pt>=0?num(r[P.pt]):0,tipo:tx(r[P.tipo]),
    linha:tx(r[P.linha]),sub:tx(r[P.sub]),vend:P.vend>=0?tx(r[P.vend]):"",titulo:P.titulo>=0?num(r[P.titulo]):0};
-  if(!it.kg&&it.saldo&&it.pu)it.kg=it.saldo*it.pu;
+  if(it.saldo&&it.pu)it.kg=it.saldo*it.pu;
   if(!it.pu&&it.saldo)it.pu=it.kg/it.saldo;
   it.venc=it.lim>0&&it.dias>it.lim;it.retira=/retira/i.test(it.tipo);
   itens.push(it)}catch(e){erros.push(`linha ${hi+i+2}: ${e.message}`)}});
@@ -97,7 +97,7 @@ function opcoes(){
  <section class="mbox"><h3>3. Caminhões</h3>
   <label>Quantos caminhões<select class="f" id="mN"><option value="0">Todos os necessários</option>${[1,2,3,4,5,6,8,10].map(n=>`<option${n===NCAM?" selected":""}>${n}</option>`).join("")}</select></label>
   <label>Máximo de clientes por caminhão<select class="f" id="mP">${[3,5,6,8,10,12,15,99].map(n=>`<option value="${n}"${n===PARADAS?" selected":""}>${n===99?"Sem limite":n}</option>`).join("")}</select></label>
-  <p class="dica">Peso de cada caminhão: entre 15 t e 15,5 t.</p>
+  <p class="dica">Peso de cada caminhão: entre 15 t e 15,5 t. Peso de cada item = Saldo × Peso Unit. (kg).</p>
   <button type="button" class="p mgo" id="mGo">🚛 Montar carga</button></section>
 </div>
 ${vel.length?`<details class="mav"><summary>${vel.length} itens pendentes há mais de 1 ano (${T(vel.reduce((s,i)=>s+i.kg,0))}): confirmar com o cliente ou cancelar</summary><div class="mtw"><table class="mt"><thead><tr><th class="n">Dias</th><th>Pedido</th><th>Cliente</th><th>Cidade</th><th>Produto</th><th class="n">Peso</th></tr></thead><tbody>${vel.sort((a,b)=>b.dias-a.dias).map(i=>`<tr><td class="n">${i.dias}</td><td>${E(i.ped)}</td><td>${E(i.nome)}</td><td>${E(i.cid)}</td><td>${E(i.desc)}</td><td class="n">${T(i.kg)}</td></tr>`).join("")}</tbody></table></div></details>`:""}`;
