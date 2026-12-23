@@ -44,7 +44,7 @@ async function linhas(file){
  return X.utils.sheet_to_json(ws,{defval:null,raw:true}).map(r=>{const o={};for(const k in r)o[chave(k)]=r[k];return o}).filter(r=>Object.values(r).some(v=>v!=null&&String(v).trim()!==""));
 }
 const REQ=["numero","filial","tipo","razaosocial","dtsolicitacao","status"];
-const CV=["atcerc","codvendedor","filial","comissaor","custosadv","custosmanut","custoscombust","custototalr","totalvendasr","contratacao","distrato"];
+const CV=["atcerc","codvendedor","filial","comissaor","custosadv","custosmanut","custoscombust","custototalr","totalvendasr"];
 function tipoArquivo(rows){
  if(!rows.length)return {tipo:null,erro:"a planilha não tem linhas"};
  const k=new Set(rows.flatMap(r=>Object.keys(r)));const f=c=>c.filter(x=>!k.has(x));const a=f(REQ),b=f(CV);
@@ -168,7 +168,7 @@ function mesesTrab(){
  const d=new Date(ATUAL?.criado_em||Date.now());REF=d.getUTCFullYear()*12+d.getUTCMonth()-1;
  for(const c of RES.ercs){let ini=c.entrada,fim=c.saida,f="planilha de custo";
   if(!ini||!fim){const ev=RES.ev.filter(e=>e.fin&&e.k&&e.k===c.k&&e.filial===c.filial&&e.data).sort((a,b)=>a.data-b.data);
-   if(!ini){const e=ev.find(e=>e.tipo==="entrada");if(e){ini=e.data;f="requisição"}}
+   if(!ini){const e=ev.find(e=>e.tipo==="entrada")||ev.find(e=>e.tipo==="novo_contrato");if(e){ini=e.data;f=e.tipo==="entrada"?"requisição de contratação":"acerto de contrato"}}
    if(!fim){const s=ev.filter(e=>e.tipo==="saida"&&(!ini||e.data>=ini)).pop();if(s)fim=s.data}}
   c.mesesCalc=ini?Math.max(0,Math.min(fim?ym(fim):REF,REF)-ym(ini)+1):null;c.mesesFonte=ini?f:null;}
 }
@@ -187,7 +187,7 @@ function desenha(anos){
  const dv=RES.ercs.filter(c=>passa(c.filial)&&c.meses!=null&&c.mesesCalc!=null&&+c.meses!==c.mesesCalc);
  if(dv.length)avisos.push(["in",`${dv.length} ERC(s) com meses trabalhados diferentes da coluna da planilha (${dv.map(c=>c.nome.split(" ").slice(0,2).join(" ")).join(", ")}): o painel usa o cálculo pelas datas.`]);
  const semD=RES.ercs.filter(c=>passa(c.filial)&&c.mesesCalc==null);
- if(semD.length)avisos.push(["wa",`${semD.length} ERC(s) sem data de contratação em nenhuma das planilhas: usado o mês informado na planilha.`]);
+ if(semD.length)avisos.push(["wa",`${semD.length} ERC(s) sem contratação ou acerto de contrato na planilha de requisições: meses não calculados.`]);
  const so=T.reduce((a,x)=>a+x.soMov,0);
  if(so)avisos.push(["in",`${so} ERCs só aparecem em renovação, alteração cadastral ou transferência: foram considerados ativos o período todo.`]);
  const EF=RES.ercs.filter(c=>passa(c.filial));
@@ -225,7 +225,7 @@ function custos(lista,tit){
  const ms=mesesDe;
  const L=[...lista].sort((a,b)=>(b.vendas?b.total/b.vendas:9e9)-(a.vendas?a.total/a.vendas:9e9));
  const tc=L.reduce((a,c)=>a+c.total,0),tv=L.reduce((a,c)=>a+c.vendas,0);
- return`<h3>${E(tit)}</h3><p class="dica">A planilha de custo traz o total de cada ERC no período. Os meses trabalhados são calculados pelas datas de contratação e distrato (ou pela requisição de desligamento), contando até ${REF!=null?mesTxt(REF):"o último mês fechado"} para quem continua ativo. Faixas: até 15% verde, de 15% a 30% amarelo, acima de 30% vermelho.</p>
+ return`<h3>${E(tit)}</h3><p class="dica">A planilha de custo traz o total de cada ERC no período. Os meses trabalhados são calculados pela planilha de requisições (contratação ou acerto de contrato até o desligamento), contando até ${REF!=null?mesTxt(REF):"o último mês fechado"} para quem continua ativo. Faixas: até 15% verde, de 15% a 30% amarelo, acima de 30% vermelho.</p>
 <div class="etw"><table class="et"><thead><tr><th>ERC</th><th>Filial</th><th>Entrada</th><th>Saída</th><th class="n">Meses</th><th class="n">Vendas</th><th class="n">Custo</th><th class="n">Custo / venda</th><th class="n">Venda por mês</th><th class="n">Custo por mês</th></tr></thead><tbody>
 ${L.map(c=>{const r=c.vendas?c.total/c.vendas*100:null,m=ms(c);return`<tr><td><b>${E(c.nome)}</b><br><small>Cód. ${E(c.cod)}</small></td><td>${E(c.filial)}</td><td>${DT(c.entrada)}</td><td>${DT(c.saida)}</td><td class="n">${m??"—"}${c.meses!=null&&c.mesesCalc!=null&&+c.meses!==c.mesesCalc?`<br><small title="Valor da coluna Mês trabalhado">planilha: ${E(c.meses)}</small>`:""}</td><td class="n">${R$(c.vendas)}</td><td class="n">${R$(c.total)}</td><td class="n"><span class="tag ${cor(r)}">${r==null?"sem venda":P(r)}</span></td><td class="n">${m?R$(c.vendas/m):"—"}</td><td class="n">${m?R$(c.total/m):"—"}</td></tr>`}).join("")}
 </tbody><tfoot><tr><td><b>Total</b></td><td colspan="4"></td><td class="n">${R$(tv)}</td><td class="n">${R$(tc)}</td><td class="n"><b>${P(tv?tc/tv*100:null)}</b></td><td colspan="2"></td></tr></tfoot></table></div>`;
