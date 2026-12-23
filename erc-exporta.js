@@ -18,7 +18,7 @@ function dados(){
  const T=S.AN.filiais.filter(G.passa).map(f=>({f,...G.turnover(S.AN.pessoas[f],S.ANO)})).sort((a,b)=>(b.t??-1)-(a.t??-1));
  const tot={adm:T.reduce((a,x)=>a+x.adm,0),des:T.reduce((a,x)=>a+x.des,0),med:T.reduce((a,x)=>a+x.med,0)};
  tot.t=tot.med?((tot.adm+tot.des)/2)/tot.med*100:null;tot.ts=tot.med?tot.des/tot.med*100:null;
- const ercs=S.RES.ercs.filter(c=>G.passa(c.filial)).map(c=>({...c,r:c.vendas?c.total/c.vendas*100:null,m:c.meses!=null&&+c.meses>0?+c.meses:null})).sort((a,b)=>(b.r??9e9)-(a.r??9e9));
+ const ercs=S.RES.ercs.filter(c=>G.passa(c.filial)).map(c=>({...c,r:c.vendas?c.total/c.vendas*100:null,m:G.mesesDe?G.mesesDe(c):(c.meses!=null&&+c.meses>0?+c.meses:null)})).sort((a,b)=>(b.r??9e9)-(a.r??9e9));
  const avisos=[...S.RES.erros,...S.RES.alertas,...S.AN.avisos,...[...document.querySelectorAll("#eRes .eav li")].map(l=>l.textContent)].filter((v,i,a)=>a.indexOf(v)===i);
  return {...S,T,tot,ercs,avisos,filtro:G.txtFiltro()};
 }
