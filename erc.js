@@ -161,10 +161,10 @@ function abreRes(){
  AN=analisa(RES);mesesTrab();
  const anos=[...new Set(RES.ev.filter(e=>e.data).map(e=>new Date(e.data).getUTCFullYear()))].sort();
  if(!anos.length)anos.push(new Date().getFullYear());
- if(!anos.includes(ANO))ANO=anos[anos.length-1];FSEL=null;FIL={r:"",g:"",f:""};desenha(anos);
+ if(!anos.includes(ANO))ANO=anos[anos.length-1];FSEL=null;CF=null;FIL={r:"",g:"",f:""};desenha(anos);
 }
 const MESN=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"],mesTxt=r=>MESN[r%12]+"/"+Math.floor(r/12);
-let REF=null,INI0=null;
+let REF=null,INI0=null,CF=null;
 function mesesTrab(){
  const d=new Date(ATUAL?.criado_em||Date.now());REF=d.getUTCFullYear()*12+d.getUTCMonth()-1;
  const ds=RES.ev.filter(e=>e.data).map(e=>ym(e.data));
@@ -200,12 +200,24 @@ function porFilial(lista){
    const o=M[x.f]||(M[x.f]={f:x.f,n:0,m:0,custo:0,vendas:0});if(!vis.has(x.f)){o.n++;vis.add(x.f)}o.m+=x.m;o.custo+=c.total*q;o.vendas+=c.vendas*q}}
  return Object.values(M).sort((a,b)=>(b.vendas?b.custo/b.vendas:9e9)-(a.vendas?a.custo/a.vendas:9e9));
 }
+function ercsDaFilial(f,lista){
+ const L=[];
+ for(const c of lista){const tm=c.seg.reduce((a,x)=>a+x.m,0);const m=c.seg.filter(x=>x.f===f).reduce((a,x)=>a+x.m,0);
+  if(!c.seg.some(x=>x.f===f))continue;const q=tm?m/tm:1;L.push({c,m,custo:c.total*q,vendas:c.vendas*q,parte:c.seg.length>1&&new Set(c.seg.map(x=>x.f)).size>1})}
+ L.sort((a,b)=>(b.vendas?b.custo/b.vendas:9e9)-(a.vendas?a.custo/a.vendas:9e9));
+ const tc=L.reduce((a,x)=>a+x.custo,0),tv=L.reduce((a,x)=>a+x.vendas,0),tm=L.reduce((a,x)=>a+x.m,0);
+ return`<div class="ecxb"><b>${E(nomeF(f))}: ${L.length} ERC(s)</b> <small>· do maior para o menor custo sobre a venda</small>
+<table class="et"><thead><tr><th>ERC</th><th>Entrada</th><th>Saída</th><th class="n">Meses</th><th class="n">Vendas</th><th class="n">Custo</th><th class="n">Custo / venda</th><th class="n">Venda por mês</th><th class="n">Custo por mês</th></tr></thead><tbody>
+${L.map(({c,m,custo,vendas,parte})=>{const r=vendas?custo/vendas*100:null;return`<tr><td><b>${E(c.nome)}</b><br><small>Cód. ERC ${E(c.cod)}${c.vend?` · vendedor ${E(c.vend)}`:""}${parte?" · parte do período nesta filial (transferência)":""}</small></td><td>${c.ini?DT(c.ini):`<small>antes de ${INI0!=null?mesTxt(INI0):""}</small>`}</td><td>${c.fim?DT(c.fim):"<small>ativo</small>"}</td><td class="n">${m}</td><td class="n">${R$(vendas)}</td><td class="n">${R$(custo)}</td><td class="n"><span class="tag ${cor(r)}">${r==null?"sem venda":P(r)}</span></td><td class="n">${m?R$(vendas/m):"—"}</td><td class="n">${m?R$(custo/m):"—"}</td></tr>`}).join("")}
+</tbody><tfoot><tr><td><b>Total da filial</b></td><td colspan="2"></td><td class="n">${tm}</td><td class="n">${R$(tv)}</td><td class="n">${R$(tc)}</td><td class="n"><b>${P(tv?tc/tv*100:null)}</b></td><td class="n">${tm?R$(tv/tm):"—"}</td><td class="n">${tm?R$(tc/tm):"—"}</td></tr></tfoot></table>
+<button type="button" class="ecxf">Fechar ${E(f)}</button></div>`;
+}
 function custoFilial(lista){
  const L=porFilial(lista);if(!L.length)return"";
  const t=L.reduce((a,x)=>({n:a.n+x.n,m:a.m+x.m,custo:a.custo+x.custo,vendas:a.vendas+x.vendas}),{n:0,m:0,custo:0,vendas:0});
- return`<h3>Custo da terceirização por filial</h3><p class="dica">Soma dos ERCs de cada filial. Meses = soma dos meses trabalhados dos ERCs. Quando um ERC é transferido, o custo e a venda dele são divididos entre as filiais pelos meses em cada uma.</p>
+ return`<h3>Custo da terceirização por filial</h3><p class="dica"><b>Clique numa filial para abrir os ERCs dela com o custo x venda de cada um.</b> Soma dos ERCs de cada filial. Meses = soma dos meses trabalhados dos ERCs. Quando um ERC é transferido, o custo e a venda dele são divididos entre as filiais pelos meses em cada uma.</p>
 <div class="etw"><table class="et"><thead><tr><th>Filial</th><th class="n">ERCs</th><th class="n">Meses trabalhados</th><th class="n">Vendas</th><th class="n">Custo</th><th class="n">Custo / venda</th><th class="n">Custo por ERC por mês</th><th class="n">Venda por ERC por mês</th></tr></thead><tbody>
-${L.map(x=>{const r=x.vendas?x.custo/x.vendas*100:null;return`<tr><td><b>${E(nomeF(x.f))}</b></td><td class="n">${x.n}</td><td class="n">${x.m}</td><td class="n">${R$(x.vendas)}</td><td class="n">${R$(x.custo)}</td><td class="n"><span class="tag ${cor(r)}">${r==null?"sem venda":P(r)}</span></td><td class="n">${x.m?R$(x.custo/x.m):"—"}</td><td class="n">${x.m?R$(x.vendas/x.m):"—"}</td></tr>`}).join("")}
+${L.map(x=>{const r=x.vendas?x.custo/x.vendas*100:null;return`<tr data-cf="${E(x.f)}" tabindex="0" title="Clique para ver os ERCs da filial"${x.f===CF?' class="sel"':""}><td><b>${x.f===CF?"▾":"▸"} ${E(nomeF(x.f))}</b></td><td class="n">${x.n}</td><td class="n">${x.m}</td><td class="n">${R$(x.vendas)}</td><td class="n">${R$(x.custo)}</td><td class="n"><span class="tag ${cor(r)}">${r==null?"sem venda":P(r)}</span></td><td class="n">${x.m?R$(x.custo/x.m):"—"}</td><td class="n">${x.m?R$(x.vendas/x.m):"—"}</td></tr>${x.f===CF?`<tr class="ecx"><td colspan="8">${ercsDaFilial(x.f,lista)}</td></tr>`:""}`}).join("")}
 </tbody><tfoot><tr><td><b>Total</b></td><td class="n">${t.n}</td><td class="n">${t.m}</td><td class="n">${R$(t.vendas)}</td><td class="n">${R$(t.custo)}</td><td class="n"><b>${P(t.vendas?t.custo/t.vendas*100:null)}</b></td><td class="n">${t.m?R$(t.custo/t.m):"—"}</td><td class="n">${t.m?R$(t.vendas/t.m):"—"}</td></tr></tfoot></table></div>`;
 }
 const mesesDe=c=>c.mesesCalc>0?c.mesesCalc:(c.meses!=null&&+c.meses>0?+c.meses:null);
@@ -256,6 +268,8 @@ ${FIL.f?"":EF.length?custoFilial(RES.ercs)+custos(EF,txtFiltro()?"Custo individu
  $("eFr").onchange=muda;$("eFg").onchange=muda;$("eFf").onchange=muda;if($("eFx"))$("eFx").onclick=()=>{FIL={r:"",g:"",f:""};FSEL=null;desenha(anos)};
  $("eAno").onchange=e=>{ANO=+e.target.value;desenha(anos)};
  for(const tr of document.querySelectorAll("#eRes tr[data-f]")){const go=()=>{FSEL=tr.dataset.f;desenha(anos);$("eDet").scrollIntoView?.({behavior:"smooth",block:"start"})};tr.onclick=go;tr.onkeydown=e=>{if(e.key==="Enter")go()}}
+ for(const tr of document.querySelectorAll("#eRes tr[data-cf]")){const go=()=>{CF=CF===tr.dataset.cf?null:tr.dataset.cf;desenha(anos);const n=CF&&document.querySelector(`#eRes tr[data-cf="${CF}"]`);n?.scrollIntoView?.({behavior:"smooth",block:"start"})};tr.onclick=go;tr.onkeydown=e=>{if(e.key==="Enter")go()}}
+ for(const b of document.querySelectorAll("#eRes .ecxf"))b.onclick=()=>{CF=null;desenha(anos)};
  if(FSEL)detalhe(FSEL);
 }
 function custos(lista,tit){
@@ -330,7 +344,7 @@ const st=document.createElement("style");st.textContent=`
 #erc .etw{overflow-x:auto;border:1px solid var(--ln);border-radius:12px;background:var(--card)}
 #erc .et{width:100%;border-collapse:collapse;font-size:14px}#erc .et th,#erc .et td{padding:8px 10px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:top}
 #erc .et th{color:var(--mut);font-weight:600;white-space:nowrap}#erc .et .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-#erc .et tfoot td{border-bottom:0;background:rgba(61,155,224,.08)}#erc .et tr[data-f]{cursor:pointer}#erc .et tr[data-f]:hover,#erc .et tr.sel{background:rgba(61,155,224,.14)}#erc .et tr.mu{color:var(--mut)}
+#erc .et tfoot td{border-bottom:0;background:rgba(61,155,224,.08)}#erc .et tr[data-f],#erc .et tr[data-cf]{cursor:pointer}#erc .et tr[data-cf]:hover{background:rgba(61,155,224,.14)}#erc tr.ecx>td{background:rgba(61,155,224,.06);padding:10px}#erc .ecxb .et{margin:8px 0}#erc .ecxb .et td,#erc .ecxb .et th{font-size:.92em}#erc .et tr[data-f]:hover,#erc .et tr.sel{background:rgba(61,155,224,.14)}#erc .et tr.mu{color:var(--mut)}
 #erc .et small{color:var(--mut)}#erc .eb{display:flex;align-items:center;gap:8px;min-width:170px}#erc .eb span{display:block;height:10px;border-radius:0 4px 4px 0;background:var(--az);min-width:2px}#erc .eb em{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
 #erc .tag{display:inline-block;padding:2px 8px;border-radius:999px;font-weight:600}#erc .tag.ok{background:rgba(47,179,106,.2);color:#7fe0a7}#erc .tag.wa{background:rgba(224,163,33,.2);color:#ffd27a}#erc .tag.no{background:rgba(224,90,79,.22);color:#ff9b93}
 #erc .edt{margin-top:18px;padding:14px;border:1px solid var(--az);border-radius:14px;background:rgba(10,20,36,.5)}#erc .edh{display:flex;justify-content:space-between;align-items:center;gap:10px}#erc .edh h3{margin:0}
