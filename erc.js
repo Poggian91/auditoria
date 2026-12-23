@@ -27,7 +27,7 @@ function carregaXLSX(){
   s.onload=()=>ok(window.XLSX);s.onerror=()=>{XL=null;no(new Error("não foi possível carregar o leitor de planilhas; verifique a internet"))};document.head.appendChild(s)});
  return XL;
 }
-const sem=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9 ]+/g," ").replace(/\b(LTDA|ME|EPP|EIRELI|S A|SA|CIA|E|DE|DA|DO|DOS|DAS|COM|REP)\b/g," ").replace(/\s+/g," ").trim();
+const sem=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9 ]+/g," ").replace(/\b(LTDA|LTD|ME|EPP|EIRELI|S A|SA|CIA|E|DE|DA|DO|DOS|DAS|COM|REP)\b/g," ").replace(/\s+/g," ").trim();
 const chave=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
 const nBR=v=>{if(v==null||v==="")return 0;if(typeof v==="number")return v;const s=String(v).trim().replace(/\s/g,"").replace(/^R\$/,"");const n=Number(s.includes(",")?s.replace(/\./g,"").replace(",","."):s);if(!isFinite(n))throw new Error("número inválido: "+v);return n};
 const dBR=v=>{if(v==null||v==="")return null;
@@ -157,8 +157,23 @@ function processar(){
  abreRes();$("eSalva").disabled=!A.podeEditar()||!!RES.erros.length;
  if(!A.podeEditar())status("Modo de consulta: só administradores e auditores salvam importações.");
 }
+/* liga nomes escritos de forma diferente nas duas planilhas (abreviações), sempre dentro da mesma filial */
+const tokOk=(a,b)=>a===b||(a.length>=3&&b.length>=3&&(a.startsWith(b)||b.startsWith(a)))||(a.length>=5&&b.length>=5&&a.slice(0,5)===b.slice(0,5))||((a.length===1||b.length===1)&&a[0]===b[0]);
+function nota(x,y){const A=x.split(" "),B=y.split(" ");if(!A[0]||!B[0]||!tokOk(A[0],B[0]))return 0;
+ const usa=new Set();let ok=0;for(const a of A){const j=B.findIndex((b,i)=>!usa.has(i)&&tokOk(a,b));if(j>=0){usa.add(j);ok++}}return ok/Math.max(A.length,B.length)}
+function ligaNomes(){
+ const ks=new Set(RES.ercs.map(c=>c.k));RES.ligados=[];RES.soltos=[];const feitos={};
+ for(const e of RES.ev){if(!e.fin||!e.k||ks.has(e.k))continue;
+  const ck=e.filial+"|"+e.k;
+  if(!(ck in feitos)){let best=null,bn=0,emp=false;
+   for(const c of RES.ercs){if(c.filial!==e.filial)continue;const n=nota(e.k,c.k);if(n>bn){bn=n;best=c;emp=false}else if(n===bn&&n>0&&best&&best.k!==c.k)emp=true}
+   feitos[ck]=bn>=0.75&&!emp?best:null;
+   if(feitos[ck])RES.ligados.push(`${e.nome} → ${feitos[ck].nome} (${e.filial})`)}
+  const c=feitos[ck];if(c){e.k=c.k;e.ligado=c.nome}
+  else if(e.tipo==="entrada"||e.tipo==="saida"||e.tipo==="transferencia")RES.soltos.push(e)}
+}
 function abreRes(){
- AN=analisa(RES);mesesTrab();
+ ligaNomes();AN=analisa(RES);mesesTrab();
  const anos=[...new Set(RES.ev.filter(e=>e.data).map(e=>new Date(e.data).getUTCFullYear()))].sort();
  if(!anos.length)anos.push(new Date().getFullYear());
  if(!anos.includes(ANO))ANO=anos[anos.length-1];FSEL=null;CF=null;FIL={r:"",g:"",f:""};desenha(anos);
@@ -229,6 +244,9 @@ function desenha(anos){
  const max=Math.max(1,...T.map(x=>x.t||0));
  const nfin=RES.ev.filter(e=>!e.fin);
  const avisos=[...RES.erros.map(x=>["no",x]),...RES.alertas.map(x=>["wa",x]),...AN.avisos.map(x=>["wa",x])];
+ if(RES.ligados?.length)avisos.push(["in",`Nomes escritos de forma diferente nas duas planilhas, ligados por semelhança na mesma filial (confira): ${RES.ligados.join("; ")}.`]);
+ const sol=(RES.soltos||[]).filter(e=>passa(e.filial));
+ if(sol.length&&RES.ercs.length)avisos.push(["wa",`Movimentos que não encontraram o ERC na planilha de custo (nome muito diferente ou ERC sem custo no período): ${sol.map(e=>`${e.nome} (${e.filial}, ${e.tipoTxt.split(" ")[0].toLowerCase()} ${DT(e.data)})`).join("; ")}.`]);
  if(nfin.length)avisos.push(["in",`${nfin.length} requisições não finalizadas ficaram fora das contas (${[...new Set(nfin.map(e=>e.status))].join(", ")}).`]);
  const sc=T.reduce((a,x)=>a+x.semInicio,0);
  if(sc)avisos.push(["in",`${sc} ERCs têm desligamento sem a contratação na planilha: foram considerados ativos desde o início do período.`]);
