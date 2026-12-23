@@ -1,9 +1,9 @@
-/* Agroquima Auditoria – Custos de ERC por filial (leitura de 2 planilhas + turnover) */
+/* Agroquima Auditoria – Terceirização (leitura de 2 planilhas: turnover, meses trabalhados e custo por ERC e por filial) */
 {
 const A=window.APP;
 if(A){
 const {sb,msg}=A;
-A.MODULOS.push({id:"erc_custos",i:"🤝",t:"Custos de ERC por filial",d:"Lê a planilha de requisições de terceirização e a de custo ERC x venda: entradas, saídas, turnover por filial e quanto cada ERC custa em relação ao que vende.",h:"#erc"});
+A.MODULOS.push({id:"erc_custos",i:"🤝",t:"Terceirização",d:"Lê a planilha de requisições de terceirização e a de custo ERC x venda: entradas, saídas, turnover por filial e quanto cada ERC custa em relação ao que vende.",h:"#erc"});
 
 /* ---------- base ---------- */
 const BASE={"1":["MTZ","Matriz","Sul"],"3":["ARG","Araguaína","Norte"],"4":["RVD","Rio Verde","Sul"],"5":["UBR","Uberlândia","Sul"],"10":["MAR","Marabá","Norte"],"11":["JAT","Jataí","Sul"],"12":["CRI","Cristalina","Sul"],"13":["FAG","UBS","Sul"],"14":["RED","Redenção","Norte"],"16":["IMP","Imperatriz","Norte"],"17":["BAR","Barra do Garças","Sul"],"19":["PAL","Palmas","Norte"],"21":["MOZ","Mozarlândia","Sul"],"22":["PGM","Paragominas","Norte"],"23":["SFX","São Félix do Xingu","Norte"],"24":["FAP","Fábrica Aparecida","Sul"],"25":["FCB","Cuiabá","Sul"],"27":["URU","Uruaçu","Sul"],"28":["MOR","Morrinhos","Sul"],"29":["CON","Confresa","Norte"],"30":["FOR","Formosa","Sul"],"31":["JUS","Jussara","Sul"],"32":["XRA","Xinguara","Norte"],"34":["POR","Porangatu","Sul"],"35":["PLA","Pontes e Lacerda","Sul"],"36":["GRA","Goianira","Sul"],"37":["CAN","Canarana","Sul"],"38":["GUR","Gurupi","Sul"],"40":["RIA","Rialma","Sul"],"41":["ALT","Altamira","Norte"]};
@@ -61,7 +61,8 @@ function processa(reqRows,cvRows){
   ev.push({num:String(r.numero??"").trim(),filial:sigla(r.filial),tipo,tipoTxt:String(r.tipo||"").trim(),nome,k:sem(nome),cod:r.codigoerc??r.codigo??r.coderc??r.atc??null,data:dBR(r.dtsolicitacao),fin:/finaliz/i.test(r.status||""),status:String(r.status||"").trim()});
  }catch(e){erros.push(`Requisições, linha ${i+2}: ${e.message}`)}});
  cvRows.forEach((r,i)=>{try{
-  const [cod,...n]=String(r.atcerc||"").split(" - ");const nome=n.join(" - ").replace(/\s+/g," ").trim();
+  if(!String(r.atcerc??"").trim())return;
+  const [cod,...n]=String(r.atcerc||"").split(" - ");const nome=n.join(" - ").replace(/\s+/g," ").trim();if(!nome)return;
   const o={cod:cod.trim(),vend:String(r.codvendedor??""),filial:sigla(r.filial),nome,k:sem(nome),
    comissao:nBR(r.comissaor),adv:nBR(r.custosadv),manut:nBR(r.custosmanut),comb:nBR(r.custoscombust),total:nBR(r.custototalr),vendas:nBR(r.totalvendasr),
    qtd:r.qtdvendas!=null?nBR(r.qtdvendas):null,entrada:dBR(r.contratacao),saida:dBR(r.distrato),meses:r.mestrablhado??r.mestrabalhado??r.mesestrabalhados??null};
@@ -78,7 +79,7 @@ function analisa(R){
  const semNome=fin.filter(e=>!e.k&&(e.tipo==="entrada"||e.tipo==="saida"));
  if(semNome.length)avisos.push(`Requisições finalizadas sem razão social (não ligam a nenhum ERC): ${semNome.map(e=>`${e.num} (${e.filial})`).join(", ")}.`);
  const transf=fin.filter(e=>e.tipo==="transferencia");
- if(transf.length)avisos.push(`Transferências de filial ainda sem regra definida, fora do turnover: ${transf.map(e=>`${e.nome||e.num} (${e.filial}, ${DT(e.data)})`).join("; ")}.`);
+ if(transf.length)avisos.push(`Transferências de filial (não contam como contratação nem desligamento; o ERC passa a contar na filial de destino a partir da data): ${transf.map(e=>`${e.nome||e.num} (para ${e.filial}, ${DT(e.data)})`).join("; ")}.`);
  const desconhecidas=[...new Set(R.ev.filter(e=>!SIG[e.filial]).map(e=>e.filial))];
  if(desconhecidas.length)avisos.push(`Filiais que não estão na Base Regionais: ${desconhecidas.join(", ")}.`);
  const filiais=[...new Set(fin.map(e=>e.filial).concat(R.ercs.map(c=>c.filial)))].filter(Boolean).sort();
@@ -86,14 +87,14 @@ function analisa(R){
  for(const f of filiais){
   const mp=new Map();
   const evs=fin.filter(e=>e.filial===f&&e.k).sort((a,b)=>a.data-b.data);
-  for(const e of evs){const p=mp.get(e.k)||{nome:e.nome,ev:[],renov:false};if(e.tipo==="novo_contrato")p.renov=true;if(e.tipo==="entrada"||e.tipo==="saida")p.ev.push({t:e.tipo,d:e.data});mp.set(e.k,p)}
+  for(const e of evs){const p=mp.get(e.k)||{nome:e.nome,ev:[],renov:false};if(e.tipo==="novo_contrato")p.renov=true;if(e.tipo==="entrada"||e.tipo==="saida")p.ev.push({t:e.tipo,d:e.data});if(e.tipo==="transferencia"&&!p.ev.length)p.ev.push({t:"entrada",d:e.data,tr:1});mp.set(e.k,p)}
   for(const c of R.ercs.filter(x=>x.filial===f&&x.k)){const p=mp.get(c.k)||{nome:c.nome,ev:[],renov:false};
    if(!p.ev.some(x=>x.t==="entrada")&&c.entrada&&!p.renov)p.ev.unshift({t:"entrada",d:c.entrada,cv:1});
    if(!p.ev.some(x=>x.t==="saida")&&c.saida)p.ev.push({t:"saida",d:c.saida,cv:1});
    p.ev.sort((a,b)=>a.d-b.d);mp.set(c.k,p)}
   for(const p of mp.values()){const per=[];let ab=null;
    for(const x of p.ev){
-    if(x.t==="entrada"){if(ab){dupl.push(`${p.nome} (${f}): entrada repetida em ${DT(x.d)}`);continue}ab={e:x.d,s:null};per.push(ab)}
+    if(x.t==="entrada"){if(ab){dupl.push(`${p.nome} (${f}): entrada repetida em ${DT(x.d)}`);continue}ab={e:x.d,s:null,tr:x.tr};per.push(ab)}
     else{if(ab){ab.s=x.d;ab=null}else if(!per.length)per.push({e:null,s:x.d});else dupl.push(`${p.nome} (${f}): desligamento repetido em ${DT(x.d)}`)}}
    if(!per.length)per.push({e:null,s:null,so:1});
    p.per=per}
@@ -109,7 +110,7 @@ function turnover(mp,ano){
   let hi=0,hf=0,adm=0,des=0;
   for(const p of mp.values())for(const q of p.per){
    const e=q.e==null?-Infinity:ym(q.e),s=q.s==null?Infinity:ym(q.s);
-   if(e<m&&s>=m)hi++;if(e<=m&&s>m)hf++;if(e===m)adm++;if(s===m)des++;}
+   if(e<m&&s>=m)hi++;if(e<=m&&s>m)hf++;if(e===m&&!q.tr)adm++;if(s===m)des++;}
   const med=(hi+hf)/2;meses.push({m:`${String(m%12+1).padStart(2,"0")}/${ano}`,hi,hf,adm,des,t:med?((adm+des)/2)/med*100:null});
  }
  const adm=meses.reduce((a,x)=>a+x.adm,0),des=meses.reduce((a,x)=>a+x.des,0),med=meses.reduce((a,x)=>a+(x.hi+x.hf)/2,0)/12;
@@ -123,7 +124,7 @@ const txtFiltro=()=>[FIL.r&&`Região ${FIL.r}`,FIL.g&&`Regional ${FIL.g}`,FIL.f&
 let ARQ={req:null,cv:null},ROWS={req:[],cv:[]},RES=null,AN=null,ANO=null,FSEL=null,HIST=[],ATUAL=null;
 const $=s=>document.getElementById(s);
 function estrutura(){return`<div id="erc">
-<div class="ehd"><h2>Custos de ERC por filial</h2><p class="dica">Envie a planilha de <b>requisições de terceirização</b> e, se tiver, a de <b>custo ERC x venda</b>. O site reconhece cada uma sozinho, em .xls, .xlsx ou .csv. Nada é gravado até você clicar em "Salvar importação".</p></div>
+<div class="ehd"><h2>Terceirização</h2><p class="dica">Envie a planilha de <b>requisições de terceirização</b> e, se tiver, a de <b>custo ERC x venda</b>. O site reconhece cada uma sozinho, em .xls, .xlsx ou .csv. Nada é gravado até você clicar em "Salvar importação".</p></div>
 <div class="eup">
  <div class="edrop" id="eDrop" tabindex="0" role="button" aria-label="Escolher planilhas"><b>📂 Escolher ou arrastar as planilhas</b><small>Pode mandar as duas de uma vez</small></div>
  <input type="file" id="eFile" class="hide" accept=".xls,.xlsx,.csv" multiple>
@@ -163,14 +164,49 @@ function abreRes(){
  if(!anos.includes(ANO))ANO=anos[anos.length-1];FSEL=null;FIL={r:"",g:"",f:""};desenha(anos);
 }
 const MESN=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"],mesTxt=r=>MESN[r%12]+"/"+Math.floor(r/12);
-let REF=null;
+let REF=null,INI0=null;
 function mesesTrab(){
  const d=new Date(ATUAL?.criado_em||Date.now());REF=d.getUTCFullYear()*12+d.getUTCMonth()-1;
- for(const c of RES.ercs){let ini=c.entrada,fim=c.saida,f="planilha de custo";
-  if(!ini||!fim){const ev=RES.ev.filter(e=>e.fin&&e.k&&e.k===c.k&&e.filial===c.filial&&e.data).sort((a,b)=>a.data-b.data);
-   if(!ini){const e=ev.find(e=>e.tipo==="entrada")||ev.find(e=>e.tipo==="novo_contrato");if(e){ini=e.data;f=e.tipo==="entrada"?"requisição de contratação":"acerto de contrato"}}
-   if(!fim){const s=ev.filter(e=>e.tipo==="saida"&&(!ini||e.data>=ini)).pop();if(s)fim=s.data}}
-  c.mesesCalc=ini?Math.max(0,Math.min(fim?ym(fim):REF,REF)-ym(ini)+1):null;c.mesesFonte=ini?f:null;}
+ const ds=RES.ev.filter(e=>e.data).map(e=>ym(e.data));
+ INI0=ds.length?Math.floor(Math.min(...ds)/12)*12:REF-REF%12;
+ if(ds.length)REF=Math.max(REF,Math.min(Math.max(...ds),REF+1));
+ for(const c of RES.ercs){
+  const todos=RES.ev.filter(e=>e.fin&&e.k&&e.k===c.k&&e.data).sort((a,b)=>a.data-b.data);
+  const tr=todos.filter(e=>e.tipo==="transferencia");
+  const ev=tr.length?todos:todos.filter(e=>e.filial===c.filial);
+  let ini=c.entrada,fim=c.saida,fi=ini?"planilha de custo":null;
+  if(!ini){const e=ev.find(e=>e.tipo==="entrada");if(e){ini=e.data;fi="contratação"}}
+  if(!fim){const s=ev.filter(e=>e.tipo==="saida"&&(!ini||e.data>=ini)).pop();if(s)fim=s.data}
+  const a=ini?Math.max(ym(ini),INI0):INI0,b=fim?Math.min(ym(fim),REF):REF;
+  c.ini=ini||null;c.fim=fim||null;c.mesesFonte=fi;c.mesesCalc=Math.max(0,b-a+1);
+  c.seg=[{f:c.filial,m:c.mesesCalc}];c.transf=null;
+  if(tr.length){
+   const t0=tr[0];const antes=todos.find(e=>e.tipo!=="transferencia"&&e.filial!==t0.filial&&e.data<t0.data);
+   let orig=antes?antes.filial:(c.filial!==t0.filial?c.filial:null);
+   const seg=[];let cur=a,f=orig;
+   for(const t of tr){const m=Math.max(a,Math.min(ym(t.data),b+1));if(m>cur)seg.push({f,m:m-cur});cur=m;f=t.filial}
+   if(b>=cur)seg.push({f,m:b-cur+1});
+   c.transf={para:tr.at(-1).filial,data:tr.at(-1).data,orig};
+   c.seg=seg.map(x=>({f:x.f||c.filial,m:x.m,semOrig:!x.f}));
+  }
+ }
+}
+/* custo e venda de cada ERC divididos pelos meses em cada filial (transferência) */
+function porFilial(lista){
+ const M={};
+ for(const c of lista){const tm=c.seg.reduce((a,x)=>a+x.m,0);
+  const vis=new Set();
+  for(const x of c.seg){if(!passa(x.f))continue;const q=tm?x.m/tm:1/c.seg.length;
+   const o=M[x.f]||(M[x.f]={f:x.f,n:0,m:0,custo:0,vendas:0});if(!vis.has(x.f)){o.n++;vis.add(x.f)}o.m+=x.m;o.custo+=c.total*q;o.vendas+=c.vendas*q}}
+ return Object.values(M).sort((a,b)=>(b.vendas?b.custo/b.vendas:9e9)-(a.vendas?a.custo/a.vendas:9e9));
+}
+function custoFilial(lista){
+ const L=porFilial(lista);if(!L.length)return"";
+ const t=L.reduce((a,x)=>({n:a.n+x.n,m:a.m+x.m,custo:a.custo+x.custo,vendas:a.vendas+x.vendas}),{n:0,m:0,custo:0,vendas:0});
+ return`<h3>Custo da terceirização por filial</h3><p class="dica">Soma dos ERCs de cada filial. Meses = soma dos meses trabalhados dos ERCs. Quando um ERC é transferido, o custo e a venda dele são divididos entre as filiais pelos meses em cada uma.</p>
+<div class="etw"><table class="et"><thead><tr><th>Filial</th><th class="n">ERCs</th><th class="n">Meses trabalhados</th><th class="n">Vendas</th><th class="n">Custo</th><th class="n">Custo / venda</th><th class="n">Custo por ERC por mês</th><th class="n">Venda por ERC por mês</th></tr></thead><tbody>
+${L.map(x=>{const r=x.vendas?x.custo/x.vendas*100:null;return`<tr><td><b>${E(nomeF(x.f))}</b></td><td class="n">${x.n}</td><td class="n">${x.m}</td><td class="n">${R$(x.vendas)}</td><td class="n">${R$(x.custo)}</td><td class="n"><span class="tag ${cor(r)}">${r==null?"sem venda":P(r)}</span></td><td class="n">${x.m?R$(x.custo/x.m):"—"}</td><td class="n">${x.m?R$(x.vendas/x.m):"—"}</td></tr>`}).join("")}
+</tbody><tfoot><tr><td><b>Total</b></td><td class="n">${t.n}</td><td class="n">${t.m}</td><td class="n">${R$(t.vendas)}</td><td class="n">${R$(t.custo)}</td><td class="n"><b>${P(t.vendas?t.custo/t.vendas*100:null)}</b></td><td class="n">${t.m?R$(t.custo/t.m):"—"}</td><td class="n">${t.m?R$(t.vendas/t.m):"—"}</td></tr></tfoot></table></div>`;
 }
 const mesesDe=c=>c.mesesCalc>0?c.mesesCalc:(c.meses!=null&&+c.meses>0?+c.meses:null);
 const cor=v=>v==null?"":v>30?"no":v>15?"wa":"ok";
@@ -186,8 +222,9 @@ function desenha(anos){
  if(sc)avisos.push(["in",`${sc} ERCs têm desligamento sem a contratação na planilha: foram considerados ativos desde o início do período.`]);
  const dv=RES.ercs.filter(c=>passa(c.filial)&&c.meses!=null&&c.mesesCalc!=null&&+c.meses!==c.mesesCalc);
  if(dv.length)avisos.push(["in",`${dv.length} ERC(s) com meses trabalhados diferentes da coluna da planilha (${dv.map(c=>c.nome.split(" ").slice(0,2).join(" ")).join(", ")}): o painel usa o cálculo pelas datas.`]);
- const semD=RES.ercs.filter(c=>passa(c.filial)&&c.mesesCalc==null);
- if(semD.length)avisos.push(["wa",`${semD.length} ERC(s) sem contratação ou acerto de contrato na planilha de requisições: meses não calculados.`]);
+ const semC=RES.ercs.filter(c=>passa(c.filial)&&!c.ini).length;
+ if(semC)avisos.push(["in",`${semC} ERC(s) sem contratação no período: contados como ativos desde ${mesTxt(INI0)}.`]);
+ for(const c of RES.ercs.filter(c=>c.transf&&c.seg.some(x=>x.semOrig)&&passa(c.filial)))avisos.push(["wa",`${c.nome}: transferido para ${c.transf.para} em ${DT(c.transf.data)}, mas a filial de origem não aparece nas planilhas; os meses antes da transferência ficaram em ${c.filial}.`]);
  const so=T.reduce((a,x)=>a+x.soMov,0);
  if(so)avisos.push(["in",`${so} ERCs só aparecem em renovação, alteração cadastral ou transferência: foram considerados ativos o período todo.`]);
  const EF=RES.ercs.filter(c=>passa(c.filial));
@@ -214,7 +251,7 @@ ${avisos.length?`<details class="eav" open><summary>Avisos da leitura (${avisos.
 ${T.map(x=>`<tr data-f="${E(x.f)}" tabindex="0"${x.f===FSEL?' class="sel"':""}><td><b>${E(nomeF(x.f))}</b></td><td>${E(SIG[x.f]?.r||"")}<br><small>${E(SIG[x.f]?.g||"")}</small></td><td class="n">${x.adm}</td><td class="n">${x.des}</td><td class="n">${N(x.med)}</td><td><div class="eb"><span style="width:${(x.t||0)/max*100}%"></span><em>${P(x.t)}</em></div></td><td class="n">${P(x.ts)}</td></tr>`).join("")}
 </tbody><tfoot><tr><td><b>Total</b></td><td></td><td class="n">${tot.adm}</td><td class="n">${tot.des}</td><td class="n">${N(tot.med)}</td><td><b>${P(tot.t)}</b></td><td class="n">${P(tot.ts)}</td></tr></tfoot></table></div>
 <div id="eDet"></div>
-${FIL.f?"":EF.length?custos(EF,txtFiltro()?"Custo x venda por ERC (filtro aplicado)":"Custo x venda por ERC (todas as filiais)"):RES.ercs.length?`<p class="dica">A planilha de custo x venda não tem ERCs no filtro escolhido.</p>`:""}`;
+${FIL.f?"":EF.length?custoFilial(RES.ercs)+custos(EF,txtFiltro()?"Custo individual por vendedor (filtro aplicado)":"Custo individual por vendedor (todas as filiais)"):RES.ercs.length?`<p class="dica">A planilha de custo x venda não tem ERCs no filtro escolhido.</p>`:""}`;
  const muda=()=>{FIL={r:$("eFr").value,g:$("eFg").value,f:$("eFf").value};if(FIL.g&&!AN.filiais.some(f=>(!FIL.r||SIG[f]?.r===FIL.r)&&SIG[f]?.g===FIL.g))FIL.g="";if(FIL.f&&!passa(FIL.f))FIL.f="";FSEL=FIL.f||null;desenha(anos)};
  $("eFr").onchange=muda;$("eFg").onchange=muda;$("eFf").onchange=muda;if($("eFx"))$("eFx").onclick=()=>{FIL={r:"",g:"",f:""};FSEL=null;desenha(anos)};
  $("eAno").onchange=e=>{ANO=+e.target.value;desenha(anos)};
@@ -225,9 +262,9 @@ function custos(lista,tit){
  const ms=mesesDe;
  const L=[...lista].sort((a,b)=>(b.vendas?b.total/b.vendas:9e9)-(a.vendas?a.total/a.vendas:9e9));
  const tc=L.reduce((a,c)=>a+c.total,0),tv=L.reduce((a,c)=>a+c.vendas,0);
- return`<h3>${E(tit)}</h3><p class="dica">A planilha de custo traz o total de cada ERC no período. Os meses trabalhados são calculados pela planilha de requisições (contratação ou acerto de contrato até o desligamento), contando até ${REF!=null?mesTxt(REF):"o último mês fechado"} para quem continua ativo. Faixas: até 15% verde, de 15% a 30% amarelo, acima de 30% vermelho.</p>
+ return`<h3>${E(tit)}</h3><p class="dica">A planilha de custo traz o total de cada ERC no período. Os meses trabalhados vêm da planilha de requisições: da contratação (ou de ${INI0!=null?mesTxt(INI0):"janeiro"}, para quem já trabalhava antes) até o desligamento, ou até ${REF!=null?mesTxt(REF):"o último mês"} para quem continua ativo. Acerto de contrato e alteração cadastral não mudam a conta. Faixas: até 15% verde, de 15% a 30% amarelo, acima de 30% vermelho.</p>
 <div class="etw"><table class="et"><thead><tr><th>ERC</th><th>Filial</th><th>Entrada</th><th>Saída</th><th class="n">Meses</th><th class="n">Vendas</th><th class="n">Custo</th><th class="n">Custo / venda</th><th class="n">Venda por mês</th><th class="n">Custo por mês</th></tr></thead><tbody>
-${L.map(c=>{const r=c.vendas?c.total/c.vendas*100:null,m=ms(c);return`<tr><td><b>${E(c.nome)}</b><br><small>Cód. ${E(c.cod)}</small></td><td>${E(c.filial)}</td><td>${DT(c.entrada)}</td><td>${DT(c.saida)}</td><td class="n">${m??"—"}${c.meses!=null&&c.mesesCalc!=null&&+c.meses!==c.mesesCalc?`<br><small title="Valor da coluna Mês trabalhado">planilha: ${E(c.meses)}</small>`:""}</td><td class="n">${R$(c.vendas)}</td><td class="n">${R$(c.total)}</td><td class="n"><span class="tag ${cor(r)}">${r==null?"sem venda":P(r)}</span></td><td class="n">${m?R$(c.vendas/m):"—"}</td><td class="n">${m?R$(c.total/m):"—"}</td></tr>`}).join("")}
+${L.map(c=>{const r=c.vendas?c.total/c.vendas*100:null,m=ms(c);return`<tr><td><b>${E(c.nome)}</b><br><small>Cód. ERC ${E(c.cod)}${c.vend?` · vendedor ${E(c.vend)}`:""}</small>${c.transf?`<br><small>Transferido para ${E(c.transf.para)} em ${DT(c.transf.data)}</small>`:""}</td><td>${E(c.filial)}</td><td>${c.ini?DT(c.ini):`<small>ativo antes de ${INI0!=null?mesTxt(INI0):""}</small>`}</td><td>${c.fim?DT(c.fim):"<small>ativo</small>"}</td><td class="n">${m??"—"}${c.meses!=null&&c.mesesCalc!=null&&+c.meses!==c.mesesCalc?`<br><small title="Valor da coluna Mês trabalhado">planilha: ${E(c.meses)}</small>`:""}</td><td class="n">${R$(c.vendas)}</td><td class="n">${R$(c.total)}</td><td class="n"><span class="tag ${cor(r)}">${r==null?"sem venda":P(r)}</span></td><td class="n">${m?R$(c.vendas/m):"—"}</td><td class="n">${m?R$(c.total/m):"—"}</td></tr>`}).join("")}
 </tbody><tfoot><tr><td><b>Total</b></td><td colspan="4"></td><td class="n">${R$(tv)}</td><td class="n">${R$(tc)}</td><td class="n"><b>${P(tv?tc/tv*100:null)}</b></td><td colspan="2"></td></tr></tfoot></table></div>`;
 }
 function detalhe(f){
@@ -240,7 +277,7 @@ ${t.meses.map(m=>`<tr><td>${m.m}</td><td class="n">${m.hi}</td><td class="n">${m
 <tfoot><tr><td><b>Ano</b></td><td></td><td class="n">${t.adm}</td><td class="n">${t.des}</td><td class="n">média ${N(t.med)}</td><td class="n"><b>${P(t.t)}</b></td></tr></tfoot></table></div>
 <h4>Movimentos de ${ANO}</h4>
 ${mov.length?`<div class="etw"><table class="et"><thead><tr><th>Data</th><th>Requisição</th><th>Tipo</th><th>ERC</th><th>Situação</th></tr></thead><tbody>${mov.map(e=>`<tr${e.fin?"":' class="mu"'}><td>${DT(e.data)}</td><td>${E(e.num)}</td><td>${E(TX[e.tipo]||e.tipoTxt)}</td><td>${E(e.nome||"(sem nome)")}</td><td>${E(e.status)}</td></tr>`).join("")}</tbody></table></div>`:`<div class="vz">Nenhum movimento neste ano.</div>`}
-${cs.length?custos(cs,"Custo x venda dos ERCs da filial"):`<p class="dica">A planilha de custo x venda enviada não tem ERCs desta filial.</p>`}</div>`;
+${cs.length?custos(cs,"Custo individual por vendedor da filial"):`<p class="dica">A planilha de custo x venda enviada não tem ERCs desta filial.</p>`}</div>`;
  $("eFecha").onclick=()=>{FSEL=null;desenha()};
 }
 
@@ -300,7 +337,7 @@ const st=document.createElement("style");st.textContent=`
 #erc .eb{display:grid;grid-template-columns:minmax(60px,1fr) auto;min-width:150px}
 `;document.head.appendChild(st);
 
-A.ERC={estado:()=>({RES,AN,ANO,FSEL,ATUAL,FIL}),turnover,nomeF,SIG,passa,txtFiltro,mesesDe};
+A.ERC={estado:()=>({RES,AN,ANO,FSEL,ATUAL,FIL}),turnover,nomeF,SIG,passa,txtFiltro,mesesDe,porFilial,INI:()=>INI0};
 /* ---------- rota ---------- */
 const sec=document.createElement("section");sec.id="vErc";sec.className="w pg hide";
 sec.innerHTML=`<a href="#inicio" class="vt">← Início</a><div id="ercBox"></div>`;
