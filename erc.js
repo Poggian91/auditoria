@@ -157,11 +157,22 @@ function processar(){
  if(!A.podeEditar())status("Modo de consulta: só administradores e auditores salvam importações.");
 }
 function abreRes(){
- AN=analisa(RES);
+ AN=analisa(RES);mesesTrab();
  const anos=[...new Set(RES.ev.filter(e=>e.data).map(e=>new Date(e.data).getUTCFullYear()))].sort();
  if(!anos.length)anos.push(new Date().getFullYear());
  if(!anos.includes(ANO))ANO=anos[anos.length-1];FSEL=null;FIL={r:"",g:"",f:""};desenha(anos);
 }
+const MESN=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"],mesTxt=r=>MESN[r%12]+"/"+Math.floor(r/12);
+let REF=null;
+function mesesTrab(){
+ const d=new Date(ATUAL?.criado_em||Date.now());REF=d.getUTCFullYear()*12+d.getUTCMonth()-1;
+ for(const c of RES.ercs){let ini=c.entrada,fim=c.saida,f="planilha de custo";
+  if(!ini||!fim){const ev=RES.ev.filter(e=>e.fin&&e.k&&e.k===c.k&&e.filial===c.filial&&e.data).sort((a,b)=>a.data-b.data);
+   if(!ini){const e=ev.find(e=>e.tipo==="entrada");if(e){ini=e.data;f="requisição"}}
+   if(!fim){const s=ev.filter(e=>e.tipo==="saida"&&(!ini||e.data>=ini)).pop();if(s)fim=s.data}}
+  c.mesesCalc=ini?Math.max(0,Math.min(fim?ym(fim):REF,REF)-ym(ini)+1):null;c.mesesFonte=ini?f:null;}
+}
+const mesesDe=c=>c.mesesCalc>0?c.mesesCalc:(c.meses!=null&&+c.meses>0?+c.meses:null);
 const cor=v=>v==null?"":v>30?"no":v>15?"wa":"ok";
 function desenha(anos){
  anos=anos||[...new Set(RES.ev.filter(e=>e.data).map(e=>new Date(e.data).getUTCFullYear()))].sort();
@@ -173,6 +184,10 @@ function desenha(anos){
  if(nfin.length)avisos.push(["in",`${nfin.length} requisições não finalizadas ficaram fora das contas (${[...new Set(nfin.map(e=>e.status))].join(", ")}).`]);
  const sc=T.reduce((a,x)=>a+x.semInicio,0);
  if(sc)avisos.push(["in",`${sc} ERCs têm desligamento sem a contratação na planilha: foram considerados ativos desde o início do período.`]);
+ const dv=RES.ercs.filter(c=>passa(c.filial)&&c.meses!=null&&c.mesesCalc!=null&&+c.meses!==c.mesesCalc);
+ if(dv.length)avisos.push(["in",`${dv.length} ERC(s) com meses trabalhados diferentes da coluna da planilha (${dv.map(c=>c.nome.split(" ").slice(0,2).join(" ")).join(", ")}): o painel usa o cálculo pelas datas.`]);
+ const semD=RES.ercs.filter(c=>passa(c.filial)&&c.mesesCalc==null);
+ if(semD.length)avisos.push(["wa",`${semD.length} ERC(s) sem data de contratação em nenhuma das planilhas: usado o mês informado na planilha.`]);
  const so=T.reduce((a,x)=>a+x.soMov,0);
  if(so)avisos.push(["in",`${so} ERCs só aparecem em renovação, alteração cadastral ou transferência: foram considerados ativos o período todo.`]);
  const EF=RES.ercs.filter(c=>passa(c.filial));
@@ -207,12 +222,12 @@ ${FIL.f?"":EF.length?custos(EF,txtFiltro()?"Custo x venda por ERC (filtro aplica
  if(FSEL)detalhe(FSEL);
 }
 function custos(lista,tit){
- const ms=c=>c.meses!=null&&+c.meses>0?+c.meses:null;
+ const ms=mesesDe;
  const L=[...lista].sort((a,b)=>(b.vendas?b.total/b.vendas:9e9)-(a.vendas?a.total/a.vendas:9e9));
  const tc=L.reduce((a,c)=>a+c.total,0),tv=L.reduce((a,c)=>a+c.vendas,0);
- return`<h3>${E(tit)}</h3><p class="dica">A planilha de custo traz o total de cada ERC no período. O custo e a venda por mês usam os meses trabalhados informados nela. Faixas: até 15% verde, de 15% a 30% amarelo, acima de 30% vermelho.</p>
+ return`<h3>${E(tit)}</h3><p class="dica">A planilha de custo traz o total de cada ERC no período. Os meses trabalhados são calculados pelas datas de contratação e distrato (ou pela requisição de desligamento), contando até ${REF!=null?mesTxt(REF):"o último mês fechado"} para quem continua ativo. Faixas: até 15% verde, de 15% a 30% amarelo, acima de 30% vermelho.</p>
 <div class="etw"><table class="et"><thead><tr><th>ERC</th><th>Filial</th><th>Entrada</th><th>Saída</th><th class="n">Meses</th><th class="n">Vendas</th><th class="n">Custo</th><th class="n">Custo / venda</th><th class="n">Venda por mês</th><th class="n">Custo por mês</th></tr></thead><tbody>
-${L.map(c=>{const r=c.vendas?c.total/c.vendas*100:null,m=ms(c);return`<tr><td><b>${E(c.nome)}</b><br><small>Cód. ${E(c.cod)}</small></td><td>${E(c.filial)}</td><td>${DT(c.entrada)}</td><td>${DT(c.saida)}</td><td class="n">${m??"—"}</td><td class="n">${R$(c.vendas)}</td><td class="n">${R$(c.total)}</td><td class="n"><span class="tag ${cor(r)}">${r==null?"sem venda":P(r)}</span></td><td class="n">${m?R$(c.vendas/m):"—"}</td><td class="n">${m?R$(c.total/m):"—"}</td></tr>`}).join("")}
+${L.map(c=>{const r=c.vendas?c.total/c.vendas*100:null,m=ms(c);return`<tr><td><b>${E(c.nome)}</b><br><small>Cód. ${E(c.cod)}</small></td><td>${E(c.filial)}</td><td>${DT(c.entrada)}</td><td>${DT(c.saida)}</td><td class="n">${m??"—"}${c.meses!=null&&c.mesesCalc!=null&&+c.meses!==c.mesesCalc?`<br><small title="Valor da coluna Mês trabalhado">planilha: ${E(c.meses)}</small>`:""}</td><td class="n">${R$(c.vendas)}</td><td class="n">${R$(c.total)}</td><td class="n"><span class="tag ${cor(r)}">${r==null?"sem venda":P(r)}</span></td><td class="n">${m?R$(c.vendas/m):"—"}</td><td class="n">${m?R$(c.total/m):"—"}</td></tr>`}).join("")}
 </tbody><tfoot><tr><td><b>Total</b></td><td colspan="4"></td><td class="n">${R$(tv)}</td><td class="n">${R$(tc)}</td><td class="n"><b>${P(tv?tc/tv*100:null)}</b></td><td colspan="2"></td></tr></tfoot></table></div>`;
 }
 function detalhe(f){
@@ -285,7 +300,7 @@ const st=document.createElement("style");st.textContent=`
 #erc .eb{display:grid;grid-template-columns:minmax(60px,1fr) auto;min-width:150px}
 `;document.head.appendChild(st);
 
-A.ERC={estado:()=>({RES,AN,ANO,FSEL,ATUAL,FIL}),turnover,nomeF,SIG,passa,txtFiltro};
+A.ERC={estado:()=>({RES,AN,ANO,FSEL,ATUAL,FIL}),turnover,nomeF,SIG,passa,txtFiltro,mesesDe};
 /* ---------- rota ---------- */
 const sec=document.createElement("section");sec.id="vErc";sec.className="w pg hide";
 sec.innerHTML=`<a href="#inicio" class="vt">← Início</a><div id="ercBox"></div>`;
