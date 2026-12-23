@@ -17,7 +17,7 @@ const hoje=()=>new Date().toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"s
 function lerXLSX(){return window.XLSX?Promise.resolve(window.XLSX):new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";s.integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw";s.crossOrigin="anonymous";s.onload=()=>ok(window.XLSX);s.onerror=()=>no(new Error("não foi possível carregar o leitor de planilhas; verifique a internet"));document.head.appendChild(s)})}
 const num=v=>{if(v==null||v==="")return 0;if(typeof v==="number")return v;const s=String(v).trim();const n=Number(s.includes(",")?s.replace(/\./g,"").replace(",","."):s);if(!isFinite(n))throw new Error("número inválido: "+v);return n};
 const COLS={dias:"diaspendentes",lim:"diaslimitexlinha",filial:"filialnf",ped:"npedido",cli:"cliente",nome:"nomecliente",cid:"cidade",prod:"produto",desc:"descricaoproduto",saldo:"saldo",pu:"pesounit",tipo:"tipoentrega",linha:"linha",sub:"sublinha"};
-const OPC={pt:"pesototal",emissao:"emissaonf",vend:"nomevendedor",titulo:"vlrsaldotitulo",frete:"valorfrete",desd:"desd"};
+const OPC={pt:"pesototal",emissao:"emissaonf",vend:"nomevendedor",vcod:"vendedor",titulo:"vlrsaldotitulo",frete:"valorfrete",desd:"desd"};
 
 /* ---------- leitura ---------- */
 async function ler(file){
@@ -33,20 +33,23 @@ async function ler(file){
  rows.slice(hi+1).forEach((r,i)=>{if(!r||r[P.ped]==null||String(r[P.ped]).trim()==="")return;try{
   const it={id:itens.length,dias:num(r[P.dias]),lim:num(r[P.lim]),filial:tx(P.sigla>=0?r[P.sigla]:r[P.filial]),ped:tx(r[P.ped])+(P.desd>=0&&num(r[P.desd])?"/"+num(r[P.desd]):""),
    cli:tx(r[P.cli]),nome:tx(r[P.nome]),cid:tx(r[P.cid]),prod:tx(r[P.prod]),desc:tx(r[P.desc]),saldo:num(r[P.saldo]),pu:num(r[P.pu]),kg:P.pt>=0?num(r[P.pt]):0,tipo:tx(r[P.tipo]),
-   linha:tx(r[P.linha]),sub:tx(r[P.sub]),vend:P.vend>=0?tx(r[P.vend]):"",titulo:P.titulo>=0?num(r[P.titulo]):0};
+   linha:tx(r[P.linha]),sub:tx(r[P.sub]),vend:P.vend>=0?tx(r[P.vend]):"",vcod:P.vcod>=0?tx(r[P.vcod]):"",titulo:P.titulo>=0?num(r[P.titulo]):0};
   if(it.saldo&&it.pu)it.kg=it.saldo*it.pu;
   if(!it.pu&&it.saldo)it.pu=it.kg/it.saldo;
-  it.venc=it.lim>0&&it.dias>it.lim;it.retira=/retira/i.test(it.tipo);
+  it.venc=it.lim>0&&it.dias>it.lim;it.retira=/retira/i.test(it.tipo);it.vk=[it.vcod,it.vend].filter(Boolean).join(" – ")||"(sem vendedor)";it.tipo=it.tipo||"(sem tipo)";
   itens.push(it)}catch(e){erros.push(`linha ${hi+i+2}: ${e.message}`)}});
  if(!itens.length)throw new Error("a planilha não tem itens pendentes");
  return {itens,erros};
 }
 
 /* ---------- estado ---------- */
-let ARQ=null,IT=[],ERR=[],GRP={},CID=new Set(),NCAM=0,PARADAS=8,CARGAS=null,SOBRA=[];
+let ARQ=null,IT=[],ERR=[],GRP={},CID=new Set(),NCAM=0,PARADAS=8,CARGAS=null,SOBRA=[],XV=new Set(),XF=new Set();
 const grupoPadrao=l=>/^\s*1\s*-/.test(l)||/nutric/i.test(l)?"nut":/^\s*2\s*-/.test(l)?"past":"livre";
 const NOMEG={nut:"Nutrição animal",past:"Pastagem",livre:"Vai com tudo"};
-const eleg=()=>IT.filter(i=>!i.retira);
+const todos=()=>IT.filter(i=>!i.retira);
+const eleg=()=>todos().filter(i=>!XV.has(i.vk)&&!XF.has(i.tipo));
+const txtFiltro=()=>{const v=[...new Set(todos().map(i=>i.vk))],f=[...new Set(todos().map(i=>i.tipo))];const a=[];
+ if(XF.size)a.push("Frete: "+f.filter(x=>!XF.has(x)).join(", "));if(XV.size)a.push("Vendedor: "+(v.length-XV.size>4?`${v.length-XV.size} de ${v.length}`:v.filter(x=>!XV.has(x)).join(", ")));return a.join(" · ")};
 
 /* ---------- montagem ---------- */
 function montar(){
@@ -86,7 +89,13 @@ function opcoes(){
  const lins={};for(const i of el)lins[i.linha]=(lins[i.linha]||0)+i.kg;
  const vel=el.filter(i=>i.dias>365);
  $("mArq").innerHTML=`<b>${E(ARQ)}</b> · ${IT.length} itens · <b>${el.length}</b> entram (${T(el.reduce((s,i)=>s+i.kg,0))}) · ${ret.length} de cliente retira descartados (${T(ret.reduce((s,i)=>s+i.kg,0))})${ERR.length?` · <span class="no">${ERR.length} linhas com erro</span>`:""}`;
+ const tf={},tv={};for(const i of todos()){const f=tf[i.tipo]=tf[i.tipo]||{kg:0,n:0};f.kg+=i.kg;f.n++;const v=tv[i.vk]=tv[i.vk]||{kg:0,n:0,venc:0};v.kg+=i.kg;v.n++;v.venc+=i.venc}
  $("mOpc").innerHTML=`
+<section class="mbox mfil"><h3>Filtros: tipo de frete e vendedor</h3>
+ <p class="dica">Desmarque o que não deve entrar. As cidades, os pesos e as cargas passam a considerar só o que ficou marcado. "Cliente Retira" fica sempre fora.${txtFiltro()?` <b>Filtro aplicado: ${E(txtFiltro())}</b>`:""}</p>
+ <div class="mfg"><div><b>Tipo de frete</b><div class="mck">${Object.entries(tf).sort((a,b)=>b[1].kg-a[1].kg).map(([k,v])=>`<label><input type="checkbox" data-frt="${E(k)}"${XF.has(k)?"":" checked"}> ${E(k)} <small>${T(v.kg)} · ${v.n} itens</small></label>`).join("")}</div></div>
+ <div><b>Vendedor</b> <input class="f mbus" id="mVb" placeholder="Procurar vendedor" aria-label="Procurar vendedor"><div class="mck mvl">${Object.entries(tv).sort((a,b)=>b[1].kg-a[1].kg).map(([k,v])=>`<label data-vn="${E(k.toLowerCase())}"><input type="checkbox" data-vend="${E(k)}"${XV.has(k)?"":" checked"}> ${E(k)} <small>${T(v.kg)} · ${v.n} itens${v.venc?` · ${v.venc} vencidos`:""}</small></label>`).join("")}</div>
+ <div class="mbt"><button type="button" id="mVt">Todos os vendedores</button><button type="button" id="mVn">Nenhum</button></div></div></div></section>
 <div class="mgrid">
  <section class="mbox"><h3>1. Região: cidades de destino</h3>
   <div class="mck">${Object.entries(cids).sort((a,b)=>b[1].kg-a[1].kg).map(([c,v])=>`<label><input type="checkbox" data-cid="${E(c)}"${CID.has(c)?" checked":""}> ${E(c)} <small>${T(v.kg)} · ${v.n} itens${v.venc?` · ${v.venc} vencidos`:""}</small></label>`).join("")}</div>
@@ -101,19 +110,23 @@ function opcoes(){
   <button type="button" class="p mgo" id="mGo">🚛 Montar carga</button></section>
 </div>
 ${vel.length?`<details class="mav"><summary>${vel.length} itens pendentes há mais de 1 ano (${T(vel.reduce((s,i)=>s+i.kg,0))}): confirmar com o cliente ou cancelar</summary><div class="mtw"><table class="mt"><thead><tr><th class="n">Dias</th><th>Pedido</th><th>Cliente</th><th>Cidade</th><th>Produto</th><th class="n">Peso</th></tr></thead><tbody>${vel.sort((a,b)=>b.dias-a.dias).map(i=>`<tr><td class="n">${i.dias}</td><td>${E(i.ped)}</td><td>${E(i.nome)}</td><td>${E(i.cid)}</td><td>${E(i.desc)}</td><td class="n">${T(i.kg)}</td></tr>`).join("")}</tbody></table></div></details>`:""}`;
+ for(const c of document.querySelectorAll("#mOpc [data-frt]"))c.onchange=()=>{c.checked?XF.delete(c.dataset.frt):XF.add(c.dataset.frt);opcoes()};
+ for(const c of document.querySelectorAll("#mOpc [data-vend]"))c.onchange=()=>{c.checked?XV.delete(c.dataset.vend):XV.add(c.dataset.vend);opcoes()};
+ $("mVt").onclick=()=>{XV.clear();opcoes()};$("mVn").onclick=()=>{for(const i of todos())XV.add(i.vk);opcoes()};
+ $("mVb").oninput=e=>{const q=e.target.value.toLowerCase().trim();for(const l of document.querySelectorAll("#mOpc [data-vn]"))l.style.display=!q||l.dataset.vn.includes(q)?"":"none"};
  for(const c of document.querySelectorAll("#mOpc [data-cid]"))c.onchange=()=>{c.checked?CID.add(c.dataset.cid):CID.delete(c.dataset.cid)};
  $("mTodas").onclick=()=>{for(const c of document.querySelectorAll("#mOpc [data-cid]")){c.checked=true;CID.add(c.dataset.cid)}};
  $("mNenh").onclick=()=>{for(const c of document.querySelectorAll("#mOpc [data-cid]")){c.checked=false}CID.clear()};
  for(const s of document.querySelectorAll("#mOpc [data-lin]"))s.onchange=()=>{GRP[s.dataset.lin]=s.value};
  $("mN").onchange=e=>NCAM=+e.target.value;$("mP").onchange=e=>PARADAS=+e.target.value;
- $("mGo").onclick=()=>{if(!CID.size)return msg("Marque pelo menos uma cidade de destino.");montar();resultado();$("mRes").scrollIntoView?.({behavior:"smooth",block:"start"})};
+ $("mGo").onclick=()=>{if(!eleg().length)return msg("Nenhum item com os filtros escolhidos: marque pelo menos um tipo de frete e um vendedor.");const vis=new Set(eleg().map(i=>i.cid));for(const c of [...CID])if(!vis.has(c))CID.delete(c);if(!CID.size)return msg("Marque pelo menos uma cidade de destino.");montar();resultado();$("mRes").scrollIntoView?.({behavior:"smooth",block:"start"})};
 }
 function resultado(){
  const C=CARGAS,tot=C.reduce((s,c)=>s+c.kg,0);
  const tm={};for(const p of C.flatMap(c=>c.paradas))if(p.titulo>0)tm[p.cli]=Math.max(tm[p.cli]||0,p.titulo);const tit=Object.values(tm);
  $("mRes").innerHTML=`
 <div class="mhd"><h3>Cargas montadas: ${C.length} caminhão(ões) · ${T(tot)}</h3><div class="mbt"><button type="button" id="mXl">⬇ Baixar Excel</button><button type="button" id="mPdf">⬇ Baixar PDF (romaneio)</button></div></div>
-<p class="dica">Cidades: ${E([...CID].join(", "))} · máximo de ${PARADAS===99?"clientes sem limite":PARADAS+" clientes"} por caminhão.${SOBRA.length?` <b>Ficaram fora ${SOBRA.length} itens (${T(SOBRA.reduce((s,x)=>s+x.rest,0))})</b>${NCAM?" por causa do número de caminhões escolhido":""}.`:" Todos os itens das cidades escolhidas entraram."}</p>
+<p class="dica">${txtFiltro()?`<b>${E(txtFiltro())}</b> · `:""}Cidades: ${E([...CID].join(", "))} · máximo de ${PARADAS===99?"clientes sem limite":PARADAS+" clientes"} por caminhão.${SOBRA.length?` <b>Ficaram fora ${SOBRA.length} itens (${T(SOBRA.reduce((s,x)=>s+x.rest,0))})</b>${NCAM?" por causa do número de caminhões escolhido":""}.`:" Todos os itens das cidades escolhidas entraram."}</p>
 ${tit.length?`<p class="mal">⚠ ${tit.length} cliente(s) nestas cargas têm título em aberto (${R$(tit.reduce((s,v)=>s+v,0))}). Confira com o crédito antes de carregar: estão marcados com ⚠.</p>`:""}
 ${C.length?C.map(card).join(""):`<div class="vz">Não há itens para montar nas cidades escolhidas.</div>`}`;
  $("mXl").onclick=excel;$("mPdf").onclick=pdf;
@@ -122,7 +135,7 @@ function card(c){
  return`<section class="mcard${c.parcial?" parc":""}"><div class="mch"><h4>Caminhão ${c.n}</h4><b class="mkg">${T(c.kg)}</b>
 <span class="tag ${c.g}">${c.g==="livre"?"Carga livre":NOMEG[c.g]}</span>${c.parcial?`<span class="tag wa">Parcial: abaixo de 15 t</span>`:""}${c.venc?`<span class="tag no">${c.venc} itens vencidos</span>`:""}<span class="dica">${c.paradas.length} paradas · pedido mais antigo: ${c.maisAntigo} dias</span></div>
 <div class="mtw"><table class="mt"><thead><tr><th>Ordem</th><th>Cliente</th><th>Cidade</th><th>Pedido</th><th>Produto</th><th>Linha</th><th class="n">Qtde</th><th class="n">Peso</th><th class="n">Dias</th></tr></thead><tbody>
-${c.paradas.map(p=>p.its.map((i,j)=>`<tr${i.venc?' class="ven"':""}>${j?`<td></td><td></td><td></td>`:`<td rowspan="1"><b>${p.ord}</b></td><td><b>${E(p.nome)}</b>${p.titulo>0?` <span title="Título em aberto: ${R$(p.titulo)}">⚠</span>`:""}</td><td>${E(p.cid)}</td>`}<td>${E(i.ped)}</td><td>${E(i.desc)}</td><td><small>${E(i.linha)}</small></td><td class="n">${i.qtdC!=null?N0(i.qtdC):"—"}</td><td class="n">${T(i.kgC)}</td><td class="n">${i.dias}${i.venc?" ⏰":""}</td></tr>`).join("")).join("")}
+${c.paradas.map(p=>p.its.map((i,j)=>`<tr${i.venc?' class="ven"':""}>${j?`<td></td><td></td><td></td>`:`<td rowspan="1"><b>${p.ord}</b></td><td><b>${E(p.nome)}</b>${p.titulo>0?` <span title="Título em aberto: ${R$(p.titulo)}">⚠</span>`:""}</td><td>${E(p.cid)}</td>`}<td>${E(i.ped)}</td><td>${E(i.desc)}<br><small>${E(i.vend||i.vcod||"")}${i.vend||i.vcod?" · ":""}${E(i.tipo)}</small></td><td><small>${E(i.linha)}</small></td><td class="n">${i.qtdC!=null?N0(i.qtdC):"—"}</td><td class="n">${T(i.kgC)}</td><td class="n">${i.dias}${i.venc?" ⏰":""}</td></tr>`).join("")).join("")}
 </tbody></table></div><p class="dica">Ordem de carregamento: comece pelo cliente ${c.paradas.length}, para a descarga sair na ordem 1, 2, 3…</p></section>`;
 }
 
@@ -132,15 +145,15 @@ async function excel(){
  const wb=X.utils.book_new();
  const res=[["Caminhão","Peso (t)","Grupo","Paradas","Itens vencidos","Pedido mais antigo (dias)","Situação"],...CARGAS.map(c=>[c.n,Math.round(c.kg)/1000,c.g==="livre"?"Carga livre":NOMEG[c.g],c.paradas.length,c.venc,c.maisAntigo,c.parcial?"Parcial":"Completa"])];
  const ws1=X.utils.aoa_to_sheet(res);ws1["!cols"]=[10,10,18,9,14,22,11].map(w=>({wch:w}));X.utils.book_append_sheet(wb,ws1,"Resumo");
- const det=[["Caminhão","Ordem de entrega","Cliente","Cidade","Pedido","Produto","Linha","Quantidade","Peso (kg)","Dias pendentes","Vencido","Título em aberto (R$)"]];
- for(const c of CARGAS)for(const p of c.paradas)for(const i of p.its)det.push([c.n,p.ord,p.nome,p.cid,i.ped,i.desc,i.linha,i.qtdC,Math.round(i.kgC*100)/100,i.dias,i.venc?"Sim":"",p.titulo||null]);
- const ws2=X.utils.aoa_to_sheet(det);ws2["!cols"]=[10,9,40,18,13,40,30,11,11,9,8,16].map(w=>({wch:w}));X.utils.book_append_sheet(wb,ws2,"Cargas");
+ const det=[["Caminhão","Ordem de entrega","Cliente","Cidade","Pedido","Produto","Linha","Quantidade","Peso (kg)","Dias pendentes","Vencido","Título em aberto (R$)","Vendedor","Tipo de frete"]];
+ for(const c of CARGAS)for(const p of c.paradas)for(const i of p.its)det.push([c.n,p.ord,p.nome,p.cid,i.ped,i.desc,i.linha,i.qtdC,Math.round(i.kgC*100)/100,i.dias,i.venc?"Sim":"",p.titulo||null,i.vk,i.tipo]);
+ const ws2=X.utils.aoa_to_sheet(det);ws2["!cols"]=[10,9,40,18,13,40,30,11,11,9,8,16,28,20].map(w=>({wch:w}));X.utils.book_append_sheet(wb,ws2,"Cargas");
  if(SOBRA.length){const s=[["Cliente","Cidade","Pedido","Produto","Peso que ficou (kg)","Dias"],...SOBRA.map(x=>[x.nome,x.cid,x.ped,x.desc,Math.round(x.rest),x.dias])];const ws3=X.utils.aoa_to_sheet(s);ws3["!cols"]=[40,18,13,40,16,8].map(w=>({wch:w}));X.utils.book_append_sheet(wb,ws3,"Ficaram fora")}
  X.writeFile(wb,`Montagem de carga ${new Date().toLocaleDateString("pt-BR").replace(/\//g,"-")}.xlsx`,{compression:true});
 }
 function pdf(){
  const logo=(document.querySelector("img[data-logo]")||{}).src||"";
- const h=CARGAS.map(c=>`<section class="pg"><header><div class="lg">${logo?`<img src="${E(logo)}" alt="Agroquima">`:"<b>AGROQUIMA</b>"}</div><div><h1>Romaneio – Caminhão ${c.n} · ${T(c.kg)}</h1><p>Gerado em ${hoje()} · ${E(ARQ)} · ${c.paradas.length} paradas · ${c.g==="livre"?"Carga livre":NOMEG[c.g]}${c.parcial?" · PARCIAL":""}</p></div></header>
+ const h=CARGAS.map(c=>`<section class="pg"><header><div class="lg">${logo?`<img src="${E(logo)}" alt="Agroquima">`:"<b>AGROQUIMA</b>"}</div><div><h1>Romaneio – Caminhão ${c.n} · ${T(c.kg)}</h1><p>Gerado em ${hoje()} · ${E(ARQ)}${txtFiltro()?" · "+E(txtFiltro()):""} · ${c.paradas.length} paradas · ${c.g==="livre"?"Carga livre":NOMEG[c.g]}${c.parcial?" · PARCIAL":""}</p></div></header>
 <table><thead><tr><th>Ordem</th><th>Cliente</th><th>Cidade</th><th>Pedido</th><th>Produto</th><th class="n">Qtde</th><th class="n">Peso</th><th class="n">Dias</th></tr></thead><tbody>
 ${c.paradas.map(p=>p.its.map((i,j)=>`<tr><td>${j?"":p.ord}</td><td>${j?"":E(p.nome)+(p.titulo>0?" ⚠":"")}</td><td>${j?"":E(p.cid)}</td><td>${E(i.ped)}</td><td>${E(i.desc)}</td><td class="n">${i.qtdC!=null?N0(i.qtdC):"—"}</td><td class="n">${T(i.kgC)}</td><td class="n">${i.dias}${i.venc?" (vencido)":""}</td></tr>`).join("")).join("")}
 </tbody><tfoot><tr><td colspan="6">Total</td><td class="n">${T(c.kg)}</td><td></td></tr></tfoot></table>
@@ -157,7 +170,7 @@ async function recebe(file){
  if(!file)return;if(file.size>20e6)return msg("Arquivo maior que 20 MB.");
  $("mArq").textContent="Lendo "+file.name+"…";
  try{const r=await ler(file);ARQ=file.name;IT=r.itens;ERR=r.erros;GRP={};for(const i of IT)if(!(i.linha in GRP))GRP[i.linha]=grupoPadrao(i.linha);
-  CID=new Set();NCAM=0;CARGAS=null;$("mRes").innerHTML="";opcoes();
+  CID=new Set();XV=new Set();XF=new Set();NCAM=0;CARGAS=null;$("mRes").innerHTML="";opcoes();
  }catch(e){$("mArq").textContent="";msg(file.name+": "+e.message)}
 }
 function liga(){
@@ -173,6 +186,7 @@ const st=document.createElement("style");st.textContent=`
 #mc .mdrop{border:2px dashed var(--ln);border-radius:12px;padding:20px;text-align:center;cursor:pointer}#mc .mdrop.on,#mc .mdrop:hover{border-color:var(--az);background:rgba(61,155,224,.08)}
 #mc .mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:12px 0}
 #mc .mbox{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:14px;display:grid;gap:8px;align-content:start}
+#mc .mfil{margin:12px 0}#mc .mfg{display:grid;grid-template-columns:minmax(220px,1fr) 2fr;gap:16px}@media(max-width:700px){#mc .mfg{grid-template-columns:1fr}}#mc .mvl{max-height:260px;overflow:auto;padding-right:4px;margin:6px 0}#mc .mbus{margin:6px 0 0;max-width:280px}
 #mc .mck{display:grid;gap:6px}#mc .mck label{display:flex;gap:8px;align-items:baseline;margin:0;cursor:pointer}#mc .mck small{color:var(--mut)}
 #mc .mbt{display:flex;gap:8px;flex-wrap:wrap}#mc .mgo{font-size:17px;padding:12px}
 #mc .mtw{overflow-x:auto;border:1px solid var(--ln);border-radius:10px}
