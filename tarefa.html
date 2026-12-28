@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Tarefas do depósito – Agroquima</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--card:rgba(22,33,54,.86);--card2:rgba(30,45,72,.9);--ln:rgba(140,160,190,.28);--mut:#c3cbd8;--az:#3d9be0;--ok:#2fb36a;--wa:#e0a321;--no:#e05a4f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:#fff;font:16px/1.5 Ubuntu,"Segoe UI",Tahoma,sans-serif;background:radial-gradient(1200px 600px at 50% -10%,#24406a 0%,transparent 70%),linear-gradient(180deg,#142338,#0b1422)}
+.w{max-width:720px;margin:0 auto;padding:0 16px 40px}
+header{text-align:center;padding:22px 0 14px}
+header img{width:150px;display:block;margin:0 auto 12px}
+h1{font-size:26px;margin:0 0 4px}
+header p{margin:0;color:var(--mut);text-align:justify;text-align-last:center}
+.fil{display:inline-block;margin-top:8px;padding:4px 14px;border-radius:999px;background:rgba(61,155,224,.2);border:1px solid var(--az);font-weight:700}
+.box{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:18px;margin-bottom:14px}
+label,.lb{display:block;font-size:14px;font-weight:500;color:var(--mut);margin:0 0 6px}
+.f{width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--ln);border-radius:10px;background:rgba(8,15,28,.7);color:#fff;font:inherit;font-size:16px}
+textarea.f{min-height:90px;text-align:justify}
+.c{margin-bottom:14px}
+button{font:inherit;font-size:16px;cursor:pointer;min-height:48px;border-radius:10px;border:1px solid var(--ln);background:var(--card2);color:#fff;padding:10px 16px;font-weight:500}
+button:focus-visible,.f:focus-visible{outline:3px solid var(--az);outline-offset:2px}
+button:disabled{opacity:.6;cursor:wait}
+.p{background:var(--az);border-color:var(--az);font-weight:700;width:100%;min-height:56px;font-size:18px}
+.tipos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px}
+.tipos button{text-align:left;min-height:56px}
+.tipos button[aria-pressed=true]{background:#2b7fc0;border-color:#9fd0ff}
+.tipos small{display:block;color:var(--mut);font-size:12px;font-weight:400}
+.sit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sit button{min-height:58px;padding:6px}
+.sit button[aria-pressed=true][data-s=concluida]{background:var(--ok);border-color:var(--ok)}
+.sit button[aria-pressed=true][data-s=andamento]{background:var(--wa);border-color:var(--wa);color:#1b1300}
+.sit button[aria-pressed=true][data-s=problema]{background:var(--no);border-color:var(--no)}
+.fb{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fb button{min-height:56px}
+.fts{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:10px}
+.ft{position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--ln);aspect-ratio:1;background:#0b1422}
+.ft img{width:100%;height:100%;object-fit:cover;display:block}
+.ft button{position:absolute;top:4px;right:4px;min-height:32px;width:32px;padding:0;border-radius:50%;background:rgba(0,0,0,.7);font-size:16px;line-height:1}
+.dica{font-size:13px;color:var(--mut);margin:6px 0 0;text-align:justify}
+.err{background:rgba(224,90,79,.18);border:1px solid var(--no);border-radius:10px;padding:12px 14px;text-align:justify;margin-bottom:14px}
+.ok{text-align:center}
+.ok b{display:block;font-size:22px;margin-bottom:6px;color:#7fe0a5}
+.ok p{text-align:justify;text-align-last:center}
+.prog{font-size:14px;color:#9fd0f5;margin-top:8px;min-height:20px;text-align:center}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="w">
+<header><img id="logo" alt="Agroquima"><h1>Tarefas do depósito</h1><p>Registre cada atividade do dia com fotos. Leva menos de um minuto.</p><div id="filNome" class="fil hide"></div></header>
+<div id="erro" class="err hide" role="alert"></div>
+<div id="carregando" class="box" style="text-align:center;color:var(--mut)">Carregando…</div>
+<form id="form" class="hide" autocomplete="off" novalidate>
+<div class="box">
+ <div class="c"><label for="nome">Seu nome (encarregado)</label><input class="f" id="nome" maxlength="120" autocomplete="name" required></div>
+ <div class="c"><span class="lb" id="lbTipo">Tipo de tarefa</span><div class="tipos" id="tipos" role="group" aria-labelledby="lbTipo"></div></div>
+ <div class="c"><label for="desc">O que foi feito</label><textarea class="f" id="desc" maxlength="1000" placeholder="Ex.: Recebimento NF 123456, 3 paletes de sal mineral"></textarea></div>
+</div>
+<div class="box">
+ <span class="lb">Fotos (evidência) <span id="fObr"></span></span>
+ <div class="fb"><button type="button" id="bCam">📷 Tirar foto</button><button type="button" id="bGal">🖼️ Galeria</button></div>
+ <input type="file" id="iCam" accept="image/*" capture="environment" class="hide">
+ <input type="file" id="iGal" accept="image/*" multiple class="hide">
+ <div class="fts" id="fts"></div>
+ <p class="dica">Até 5 fotos. A foto é reduzida no celular e recebe a data, a hora e a filial.</p>
+</div>
+<div class="box">
+ <div class="c"><span class="lb" id="lbSit">Situação</span><div class="sit" role="group" aria-labelledby="lbSit">
+  <button type="button" data-s="concluida" aria-pressed="false">✅ Concluída</button>
+  <button type="button" data-s="andamento" aria-pressed="false">⏳ Em andamento</button>
+  <button type="button" data-s="problema" aria-pressed="false">⚠️ Com problema</button></div></div>
+ <div class="c"><label for="obs" id="lbObs">Observação (opcional)</label><textarea class="f" id="obs" maxlength="1000"></textarea></div>
+ <button class="p" type="submit" id="bEnv">Enviar tarefa</button>
+ <div class="prog" id="prog" aria-live="polite"></div>
+</div>
+</form>
+<div id="feito" class="box ok hide" role="status"><b>Tarefa enviada ✔</b><p id="feitoTxt"></p><button type="button" class="p" id="bNova">+ Nova tarefa</button></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+<script>
+"use strict";
+document.getElementById("logo").src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPAAAABhCAQAAABCZuT/AAAJoklEQVR42u1dW5ajIBC9ndP7kFkJ9EqkV6K9EslKxJVIVuJ8dGJUnj5aSYR8zJxOFKgLVUU9qI8O0bYCfOUbJAQaz28oONjqfr6jpWIX6yfrtml1R6190K7aqBcaKx3jBbjotmu5Bd52sx7qWOn4ES2LbkE2fBvHVWPNctPxMq8wOKTFCzCdAKwcvyVWonMLABlk/5SECOrF1rMCgYoT3phl8DafvGeilUUAFO9NgXcHeAgxHShw7Tng7XDBu7drz4DJgLGSO3P+effpvz/AT7lKNJkt33/yZwD41O0zwjFlRq34qd/eDh2bW3dvEsAhhj9iZbWkB1pp38qNDisZGEgvp21wktc4DccHcGU91ZIRYYnBmGEyaMw/f4sVJpYS/FAOE70Mzlc6GATylf3LVRY0hjLtYLfGKzyMkHgsWWIVoy691jPl+YtIALtaMwOcbATwc++U+MJSByXpYRIj4G5A0qL3brfR/5p+9zNkRkBIgEvisUR+0jkYEdqs1EbHM4Fk6Ii6kVW/U6/LkJMlK2wBZAlgRG0BU7vs/wTwzo1jrdKmjIelBDDiiMEse1PnbbGZ5LFUCiRnA/awazGDk8/HWJfv5B/w+3tKcKh7QA68ppkmAYzZ8VhsBC5m2KJuq9i8nAQFkKBnJFSccVmfEapKfIUMXGuiaMAXnILZPXRerFxeJ5DBBeRieAVYILzKaS4hKBfq4RwqNun9GRVjLu874QnE7ycEmO0Y5A0/+AH1SH4yYOVsxEMYyniY9WdE8I79sBJihT68/qTbIDxG4ze/ifQMW8bj+L9EA+/QDytA8IXry5gMG3zj30h7lyv90m8GcDaIb1Rg+H5Ja/AVbDAP0TP5BPAodYTHfKr07uSvgYooYrBpX6KIwmI9Y/v3wvA+jCVlL+nLBPAwCkstjsSIDWLRH5vyBHC5mbMgnvbdy2JxdoCfSaL85Zmzednm5wa47KXvFe/UmkEIIM5r6Mh79YqgWOmmxwI/MR/ZybDpCEj/b37k4j0WYDYgR3kwK/3LWV7PyqIJkCLAEsCvD3B2ToAz4CQAk3MCTE6yg3FegHHwpQ4JYLzjXR1pB6eGFBed2kvwjkMBVgng9wa4OQ3E6qwsWp0E3gTwW+uyh+YbXw6+EesM/ELitFr09aDJqwQwdo+n3JPQe6p3B2c5XF784pQ58DaH7CqBkxs6+CGElrvt31uq2VDsEldBJqRud9Cq5fGBwJeo4oj33EnlDqocR6q6gkd2A/9TUv8z/LVeXfHM3SeLIcPqEk2oeLn7TuJ/KIllHPACcdVHabvtW+soO5d1dfcXrUhldWwErzYmdd1lnj6375GmukmuD91sV7WWmoU656g3AzdPtQsRfD8WWyUDJcQMKZivLDKrIONMv/no4r4Gjc3wA6kZVYNhucCJz/I8qf4qtGgzq2IGeH4E9e1F+zs9wKmloLvUsEt2Id0xiuFxP/T8vh5PNucEOJ/ok36VJQO/1wojA/VDQVk0y8KqsapeJ20ci4iNenvchye946T9FafDJ6XlwrXH7SG/BaB1KgxrPI2/H1d/GnqEqWax0yugFpqKZ9PPs8nbTL8znEP1RldYoPSDfx50pqwsJorC+YzrfF3NPDG3nne3k3mGfFN77V65cXzmOdV+pHQZzGb6bGtPKTi28NY3DqVdJZahddqsOVpLXwWkYxYEAvXsbEeFbUKCyMLQwNyAFfMrWcSZia8TnG1STyzkuSyg7BwxFrcL8TgzzWmpgF2iwUgQrcO2nRdganyMWK7lCy3jSFBh2eUHxYLepjfM5YGeKrZwlFh9xQMdaQlrwoDZdHlfApkxD1KVFEowMHBtpXLHzY0S7P4pHf1Whqn/3kjrGy03LgJh2E1HXVzGFwQw5dYCt04ly64uZZ3vt5XDETd02k3VuNyhYrT9+3SFijrUJ+pQyop+Lrpjw64QVR4Vpw76prIooi4lzKxk1VaF0eFNcum3uUfbNhGg7equ6oouHy0P6nxzZRxu4QDCRLjKugwLzzKlBwDcejZYG3TWMdLz4mBm44vtuYdpC41ZfIHhC9/4mXXzMwsSEaUWEaKM8olOGJnQTp3lQVGepmtaaLAOzUaCyiGSLpPS5uMDuLSoArqINydYzbdm1dp7xzXN7KYXGXTYEN7IbIL9QuLlBDAWHNjLJuYNK1Kf1r0jtLUxvKY+06or3AwGyyfRXBUVyr6ADdPg5Uaiy4ADyG+JWRJ0dCGHACwHNP8tTc8CMxLHuraaLBaAPKltA1jhqhFtWNOEOMhrPnXaC97Yb7lbHjZOtDjo+JLS1GgHUzQDqkrnqLi2UBrIAX7l02R5sdhP1d0Y72LSNiKxGbLVfXi4vvVVa0STw2Rw3Axl0I+4FTV6V64DzIxMUGwWLK5m10B6r/tn4bnjgA02mDvYKJ9UpzHRl+ksmhjhmD6WWbom0eX0qOBlRQ7NkOYGtiudIy8tgUrGOV0sJjIGCmowXBKLEsBWJHYJEE27lSNxoDbPqs9QWQSO2jXnWGJ5leTnpqPaAetpsvTYReyurcph6aId7ejEjVh5DB2V03bWOs0cdgOJzahS38eUa87OKtjQYXcnhhk6cqOF7jHz3GLooMFBwwNDRxasApX9upcOwd+gQTMzf/9b2wPCuj80k7rGgZRlX5UjRwSH0FwYyqrYZJZiBGt28M1AIzf3KYNVOPpk0WSBYVyHQ/feslWXcw9hLJ1A6Z4maSHgQxhwCyBqcJgzP/mYm/gz1i7gSrVl87T0y+wjDOl3qdTkSdGDTFEFeG992f7ceukCufdGQVFoub5qQCSu7f4ahdUgKRzy8ffJHDkKbW4qkFuRADjFRgohf8hgOjNBI3NKg7arjSbzOsDZkDtkfj5jhDQ4yMf9ZLUw3SzMDZEbZXlrmG/bzdWV+h4uhv37DGn7/QgLK22M8oBYKnfLRbfulIPvykW3cWBiU5/zpAhmsz8rdG0VTKepplFOkGKGs02Atqg7sebvjiLQXZg791QVlACGGd5TX9geXZSgGqZFUyMNK8cOruefJXSS5sa4SRckrZdo1Em03MkW29Fxyd1b68jMrRamf/rmZ0oXnceicyM1dIDpAqSK6Z/M+bTZZJI0mHim6bvflmkEzQOTtn25wDQwwbyYkSZeBSymysLxqGHGtXG0tWH8bVBKe/XRjVOtbg7+rxyZBNk9DJ0Mwt5dJzrqOPVNbTWNxZpD7o5IX1++capJTCXxzu/5pH9+0/FT49+p5bdq5PzL7vMdOQQdqXMETUo+G+YcMAAC3+80rQTwNGmkfMnq49b2H1R+V4DltVG8AAAAAElFTkSuQmCC";
+const sb=supabase.createClient("https://zpgmiyuybnlelwklyqym.supabase.co","sb_publishable_GukAjjyTHCxmQX_r-hYSig_9ASIDKys",{auth:{persistSession:false}});
+const K=new URLSearchParams(location.search).get("k")||"";
+const $=id=>document.getElementById(id);
+let FIL="",TIPOS=[],TIPO=null,SIT="",FOTOS=[];
+const MAXF=5,LADO=1280,QUAL=.72;
+const erro=t=>{const e=$("erro");e.textContent=t||"";e.classList.toggle("hide",!t);if(t)e.scrollIntoView({behavior:"smooth",block:"center"})};
+const hojeKey=()=>"dep_env_"+new Date().toISOString().slice(0,10);
+const carimbo=()=>new Date().toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
+
+async function reduz(file){
+ let img;
+ try{img=await createImageBitmap(file,{imageOrientation:"from-image"})}catch(e){
+  img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error("Não foi possível abrir a foto."));i.src=URL.createObjectURL(file)})}
+ const w=img.width,h=img.height,k=Math.min(1,LADO/Math.max(w,h));
+ const c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(h*k);
+ const g=c.getContext("2d");g.drawImage(img,0,0,c.width,c.height);
+ const fs=Math.max(14,Math.round(c.width/42)),txt=`${FIL} · ${carimbo()}`;
+ g.font=`700 ${fs}px Ubuntu,Arial,sans-serif`;const tw=g.measureText(txt).width;
+ g.fillStyle="rgba(0,0,0,.6)";g.fillRect(0,c.height-fs*1.8,Math.min(c.width,tw+fs*1.4),fs*1.8);
+ g.fillStyle="#fff";g.fillText(txt,fs*.7,c.height-fs*.55);
+ const blob=await new Promise(ok=>c.toBlob(ok,"image/jpeg",QUAL));
+ if(!blob)throw new Error("Não foi possível preparar a foto.");
+ return blob;
+}
+function desenhaFotos(){
+ $("fts").innerHTML=FOTOS.map((f,i)=>`<div class="ft"><img src="${f.url}" alt="Foto ${i+1}"><button type="button" data-rm="${i}" aria-label="Remover foto ${i+1}">✕</button></div>`).join("");
+ for(const b of document.querySelectorAll("[data-rm]"))b.onclick=()=>{const i=+b.dataset.rm;URL.revokeObjectURL(FOTOS[i].url);FOTOS.splice(i,1);desenhaFotos()};
+ $("bCam").disabled=$("bGal").disabled=FOTOS.length>=MAXF;
+}
+async function addFotos(files){
+ erro("");
+ for(const f of [...files]){
+  if(FOTOS.length>=MAXF){erro("Máximo de 5 fotos por tarefa.");break}
+  if(!/^image\//.test(f.type)&&!/\.(jpe?g|png|heic|heif|webp)$/i.test(f.name)){erro("Envie apenas fotos.");continue}
+  try{$("prog").textContent="Preparando foto…";const b=await reduz(f);FOTOS.push({blob:b,url:URL.createObjectURL(b)})}catch(e){erro(e.message)}
+ }
+ $("prog").textContent="";desenhaFotos();
+}
+function desenhaTipos(){
+ $("tipos").innerHTML=TIPOS.map((t,i)=>`<button type="button" data-t="${i}" aria-pressed="${TIPO===t}">${t.nome.replace(/[&<>"]/g,"")}${t.foto?"<small>foto obrigatória</small>":""}</button>`).join("");
+ for(const b of document.querySelectorAll("[data-t]"))b.onclick=()=>{TIPO=TIPOS[+b.dataset.t];desenhaTipos();$("fObr").textContent=TIPO.foto?"· obrigatória":"· opcional"};
+}
+function limpa(){
+ TIPO=null;SIT="";for(const f of FOTOS)URL.revokeObjectURL(f.url);FOTOS=[];
+ $("desc").value="";$("obs").value="";$("fObr").textContent="";
+ for(const b of document.querySelectorAll(".sit button"))b.setAttribute("aria-pressed","false");
+ $("lbObs").textContent="Observação (opcional)";desenhaTipos();desenhaFotos();
+}
+async function enviar(ev){
+ ev.preventDefault();erro("");
+ const nome=$("nome").value.trim(),desc=$("desc").value.trim(),obs=$("obs").value.trim();
+ if(!nome)return erro("Informe o seu nome."),$("nome").focus();
+ if(!TIPO)return erro("Escolha o tipo de tarefa.");
+ if(desc.length<3)return erro("Descreva o que foi feito."),$("desc").focus();
+ if(TIPO.foto&&!FOTOS.length)return erro("Este tipo de tarefa exige pelo menos 1 foto.");
+ if(!SIT)return erro("Escolha a situação.");
+ if(SIT==="problema"&&obs.length<3)return erro("Explique o problema na observação."),$("obs").focus();
+ try{localStorage.setItem("dep_nome",nome)}catch(e){}
+ const bt=$("bEnv");bt.disabled=true;$("prog").textContent="Enviando tarefa…";
+ try{
+  const {data:id,error}=await sb.rpc("pub_tarefa_nova",{k:K,p_tipo:TIPO.nome,p_desc:desc,p_sit:SIT,p_obs:obs,p_informante:nome,p_aparelho:navigator.userAgent.slice(0,200)});
+  if(error)throw new Error(error.message);
+  let ok=0;const falhas=[];
+  for(let i=0;i<FOTOS.length;i++){
+   $("prog").textContent=`Enviando foto ${i+1} de ${FOTOS.length}…`;
+   const path=`${id}/${i+1}.jpg`;let feito=false;
+   for(let t=0;t<3&&!feito;t++){
+    const up=await sb.storage.from("deposito").upload(path,FOTOS[i].blob,{contentType:"image/jpeg",upsert:false});
+    if(!up.error||/exists|duplicate/i.test(up.error.message||"")){const r=await sb.rpc("pub_tarefa_foto",{k:K,p_id:id,p_path:path});if(!r.error){feito=true;ok++}}
+    if(!feito)await new Promise(r=>setTimeout(r,1500));
+   }
+   if(!feito)falhas.push(i+1);
+  }
+  let n=0;try{n=+(localStorage.getItem(hojeKey())||0)+1;localStorage.setItem(hojeKey(),n)}catch(e){}
+  $("feitoTxt").textContent=`${TIPO.nome}${ok?` · ${ok} foto(s)`:""}. ${n?`Hoje você já enviou ${n} tarefa(s) por este celular.`:""}${falhas.length?` Atenção: a(s) foto(s) ${falhas.join(", ")} não subiram (internet fraca). Registre de novo a tarefa com as fotos e escreva na observação "corrige a anterior".`:""}`;
+  limpa();$("form").classList.add("hide");$("feito").classList.remove("hide");scrollTo(0,0);
+ }catch(e){erro("Não foi possível enviar: "+e.message+" Verifique a internet e tente de novo.")}
+ finally{bt.disabled=false;$("prog").textContent=""}
+}
+(async()=>{
+ if(K.length<32){$("carregando").classList.add("hide");return erro("Link incompleto. Abra o link exatamente como foi enviado pela auditoria.")}
+ const {data,error}=await sb.rpc("pub_tarefa_inicio",{k:K});
+ $("carregando").classList.add("hide");
+ if(error)return erro(error.message);
+ FIL=data.filial;TIPOS=data.tipos||[];
+ $("filNome").textContent=FIL;$("filNome").classList.remove("hide");document.title=`Tarefas do depósito – ${FIL}`;
+ try{$("nome").value=localStorage.getItem("dep_nome")||""}catch(e){}
+ desenhaTipos();desenhaFotos();$("form").classList.remove("hide");
+ $("bCam").onclick=()=>$("iCam").click();$("bGal").onclick=()=>$("iGal").click();
+ $("iCam").onchange=e=>{addFotos(e.target.files);e.target.value=""};$("iGal").onchange=e=>{addFotos(e.target.files);e.target.value=""};
+ for(const b of document.querySelectorAll(".sit button"))b.onclick=()=>{SIT=b.dataset.s;for(const x of document.querySelectorAll(".sit button"))x.setAttribute("aria-pressed",String(x===b));$("lbObs").textContent=SIT==="problema"?"Observação (obrigatória: explique o problema)":"Observação (opcional)"};
+ $("form").onsubmit=enviar;
+ $("bNova").onclick=()=>{$("feito").classList.add("hide");$("form").classList.remove("hide");scrollTo(0,0)};
+})();
+</script>
+</body>
+</html>
