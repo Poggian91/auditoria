@@ -178,7 +178,7 @@ function liga(){
   const r=e.target.closest("[data-rm]");if(r){const k=r.dataset.rm,i=+r.dataset.i,p=CUR.t[k].prints[i];if(!p)return;
    if(delOk!==p.path){delOk=p.path;status("Toque em ✕ de novo para remover este print.");setTimeout(()=>{if(delOk===p.path)delOk=""},4000);return}
    delOk="";CUR.t[k].prints.splice(i,1);sb.storage.from(BUCKET).remove([p.path]).catch(()=>{});miniaturas(k);AVISO="Print removido";salvar();return}
-  const z=e.target.closest("[data-zoom]");if(z)zoom(UA(z.dataset.zoom));
+  const z=e.target.closest("[data-zoom]");if(z)zoomDe(z);
  });
  box.addEventListener("keydown",e=>{const d=e.target.closest("[data-drop]");if(d&&(e.key==="Enter"||e.key===" ")){e.preventDefault();if(EDITA)document.querySelector(`[data-file="${d.dataset.drop}"]`).click()}});
  box.addEventListener("focusin",e=>{const tp=e.target.closest(".tp");if(tp)marcaAtivo(tp.dataset.tp)});
@@ -191,15 +191,19 @@ function liga(){
  document.getElementById("dApr").addEventListener("click",()=>apresenta(0));
  document.getElementById("dImp").addEventListener("click",imprime);
  if(ligadoGlobal)return;ligadoGlobal=true;
- document.body.insertAdjacentHTML("beforeend",`<div id="apr" class="hide" role="dialog" aria-modal="true" aria-label="Apresentação semanal da Diretoria"><img class="wm" alt="" aria-hidden="true"><div class="sl" id="slide"></div><div class="anav"><div class="dots" id="aDots"></div><div class="abt"><button type="button" id="aAnt">◀ Anterior</button><span id="aCont"></span><button type="button" id="aPro">Próximo ▶</button><button type="button" id="aSai">Sair</button></div></div></div><div id="zoom" class="hide" role="dialog" aria-label="Print ampliado"><img alt="Print ampliado"><button type="button">Fechar ✕</button></div><div id="prt" aria-hidden="true"></div>`);
+ document.body.insertAdjacentHTML("beforeend",`<div id="apr" class="hide" role="dialog" aria-modal="true" aria-label="Apresentação semanal da Diretoria"><img class="wm" alt="" aria-hidden="true"><div class="sl" id="slide"></div><div class="anav"><div class="dots" id="aDots"></div><div class="abt"><button type="button" id="aAnt">◀ Anterior</button><span id="aCont"></span><button type="button" id="aPro">Próximo ▶</button><button type="button" id="aSai">Sair</button></div></div></div><div id="zoom" class="hide" role="dialog" aria-modal="true" aria-label="Print ampliado"><div class="zbar"><button type="button" data-z="ant" aria-label="Print anterior">◀</button><span id="zCont" aria-live="polite"></span><button type="button" data-z="pro" aria-label="Próximo print">▶</button><button type="button" data-z="tam" id="zTam">🔍 Tamanho real</button><a id="zAbre" target="_blank" rel="noopener">Abrir em nova aba</a><button type="button" data-z="sai">Fechar ✕</button></div><div class="zimg" id="zImg"><img alt="Print ampliado"></div><p class="zdica">Clique na imagem para ver no tamanho real. Use as setas do teclado para passar os prints e Esc para fechar.</p></div><div id="prt" aria-hidden="true"></div>`);
  document.getElementById("aAnt").addEventListener("click",()=>apresenta(AI-1));
  document.getElementById("aPro").addEventListener("click",()=>apresenta(AI+1));
  document.getElementById("aSai").addEventListener("click",fechaApr);
  document.getElementById("aDots").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)apresenta(+b.dataset.go)});
- document.getElementById("slide").addEventListener("click",e=>{const z=e.target.closest("[data-zoom]");if(z)zoom(UA(z.dataset.zoom))});
- document.getElementById("zoom").addEventListener("click",()=>document.getElementById("zoom").classList.add("hide"));
+ document.getElementById("slide").addEventListener("click",e=>{const z=e.target.closest("[data-zoom]");if(z)zoomDe(z)});
+ document.getElementById("zoom").addEventListener("click",e=>{
+  const b=e.target.closest("[data-z]");if(b){const a=b.dataset.z;if(a==="sai")fechaZoom();else if(a==="ant")mostraZoom(ZI-1);else if(a==="pro")mostraZoom(ZI+1);else if(a==="tam")tamZoom();return}
+  if(e.target.closest("#zAbre"))return;
+  if(e.target.tagName==="IMG"){tamZoom();return}
+  fechaZoom()});
  document.addEventListener("keydown",e=>{
-  const zm=document.getElementById("zoom");if(!zm.classList.contains("hide")){if(e.key==="Escape")zm.classList.add("hide");return}
+  const zm=document.getElementById("zoom");if(!zm.classList.contains("hide")){if(e.key==="Escape"){e.preventDefault();fechaZoom()}else if(e.key==="ArrowRight"){e.preventDefault();mostraZoom(ZI+1)}else if(e.key==="ArrowLeft"){e.preventDefault();mostraZoom(ZI-1)}return}
   if(document.getElementById("apr").classList.contains("hide"))return;
   if(e.key==="ArrowRight"||e.key===" "||e.key==="PageDown"){e.preventDefault();apresenta(AI+1)}else if(e.key==="ArrowLeft"||e.key==="PageUp")apresenta(AI-1);else if(e.key==="Escape")fechaApr()});
  document.addEventListener("paste",e=>{
@@ -241,7 +245,24 @@ function edTop(e){
  else{if(e.type!=="input")return;const v=el.value.trim();if(f==="n"&&v.length<2)return;t[f]=v||(f==="e"?"📌":t[f])}
  clearTimeout(edT);edT=setTimeout(()=>{const ae=document.activeElement,id=ae&&ae.closest&&ae.closest("[data-tk]")?[ae.closest("[data-tk]").dataset.tk,ae.dataset.tf]:null;desenha();if(id){const r=document.querySelector(`#dTed [data-tk="${id[0]}"] [data-tf="${id[1]}"]`);if(r){r.focus();if(r.setSelectionRange&&r.type==="text")r.setSelectionRange(r.value.length,r.value.length)}}},500);salvar();
 }
-function zoom(u){if(!u)return;const z=document.getElementById("zoom");z.querySelector("img").src=u;z.classList.remove("hide")}
+/* print ampliado: abre dentro da apresentação em tela cheia (fora dela o navegador não mostra nada) e passa os prints do mesmo tópico */
+let ZL=[],ZI=0,ZFOCO=null;
+function zoomDe(el){const box=el.closest(".ths,.pgr")||el.parentNode;ZL=[...box.querySelectorAll("[data-zoom]")].map(x=>x.dataset.zoom);ZI=Math.max(0,ZL.indexOf(el.dataset.zoom));ZFOCO=document.activeElement;abreZoom()}
+async function abreZoom(){
+ const z=document.getElementById("zoom");if(!z||!ZL.length)return;
+ const host=document.fullscreenElement||document.body;if(z.parentNode!==host)host.appendChild(z);
+ await assina(ZL);z.classList.remove("hide");mostraZoom(ZI);z.querySelector('[data-z="sai"]').focus();
+}
+function mostraZoom(i){
+ if(!ZL.length)return;ZI=(i+ZL.length)%ZL.length;const u=UA(ZL[ZI]),z=document.getElementById("zoom");
+ const im=z.querySelector("img");im.src=u;im.alt=`Print ${ZI+1} de ${ZL.length} ampliado`;
+ document.getElementById("zAbre").href=u||"#";document.getElementById("zCont").textContent=ZL.length>1?`${ZI+1} de ${ZL.length}`:"";
+ for(const b of z.querySelectorAll('[data-z="ant"],[data-z="pro"]'))b.classList.toggle("hide",ZL.length<2);
+ document.getElementById("zImg").classList.remove("real");document.getElementById("zTam").textContent="🔍 Tamanho real";
+}
+function tamZoom(){const c=document.getElementById("zImg"),r=c.classList.toggle("real");document.getElementById("zTam").textContent=r?"↔ Ajustar à tela":"🔍 Tamanho real";if(r)c.scrollTo(0,0)}
+function fechaZoom(){const z=document.getElementById("zoom");z.classList.add("hide");z.querySelector("img").removeAttribute("src");if(ZFOCO&&ZFOCO.focus)ZFOCO.focus();ZFOCO=null}
+function zoom(u){if(!u)return;ZL=[];const p=Object.keys(URLS).find(k=>URLS[k].u===u);if(p){ZL=[p];ZI=0;abreZoom()}}
 
 /* ---------- apresentação (estilo painel) ---------- */
 const itens=t=>String(t||"").split(/\n+/).map(s=>s.replace(/^\s*[-•*]\s*/,"").trim()).filter(Boolean);
@@ -271,7 +292,7 @@ async function apresenta(i){
  document.getElementById("aDots").innerHTML=SL.map((_,j)=>`<button type="button" data-go="${j}" aria-label="Slide ${j+1}"${j===AI?' aria-current="true"':""}></button>`).join("");
  document.getElementById("aAnt").disabled=AI===0;document.getElementById("aPro").disabled=AI===SL.length-1;
 }
-function fechaApr(){document.getElementById("apr").classList.add("hide");if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+function fechaApr(){const z=document.getElementById("zoom");if(z&&!z.classList.contains("hide"))fechaZoom();document.getElementById("apr").classList.add("hide");if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
 async function imprime(){
  status("Preparando o PDF…");await assina(todosPaths());
  const p=document.getElementById("prt");p.innerHTML=slides().map(s=>`<div class="sl pgp"><img class="wm" src="${dEsc(LOGO())}" alt="">${s}</div>`).join("");
@@ -368,8 +389,15 @@ const st=document.createElement("style");st.textContent=`
 .po ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}
 .po li{position:relative;padding-left:20px;font-size:17px;line-height:1.45;text-align:justify}
 .po li::before{content:"";position:absolute;left:0;top:.5em;width:10px;height:10px;border-radius:3px;background:var(--c)}
-#zoom{position:fixed;inset:0;z-index:200;background:rgba(4,8,15,.92);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:20px;cursor:zoom-out}
-#zoom img{max-width:96vw;max-height:86vh;background:#fff;border-radius:8px}
+#zoom{position:fixed;inset:0;z-index:300;background:rgba(4,8,15,.94);display:flex;align-items:center;flex-direction:column;gap:10px;padding:14px 16px;cursor:zoom-out;color:#fff}
+#zoom .zbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;cursor:default}
+#zoom .zbar button,#zoom .zbar a{font:inherit;font-size:14px;min-height:40px;border-radius:9px;border:1px solid rgba(140,160,190,.4);background:rgba(30,45,72,.95);color:#fff;padding:8px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+#zoom .zbar button:hover,#zoom .zbar a:hover{border-color:#fff}#zoom :focus-visible{outline:3px solid #3d9be0;outline-offset:2px}
+#zCont{min-width:64px;text-align:center;color:#9fd0f5}
+#zoom .zimg{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#zoom .zimg img{max-width:100%;max-height:100%;background:#fff;border-radius:8px;cursor:zoom-in;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+#zoom .zimg.real{overflow:auto;display:block;text-align:center}#zoom .zimg.real img{max-width:none;max-height:none;cursor:zoom-out}
+#zoom .zdica{margin:0;font-size:12px;color:#8b97aa;text-align:center}
 #prt{display:none}
 @media (max-width:900px){.pb{grid-template-columns:1fr}.ct{grid-template-columns:1fr 1fr}#apr{padding:14px}.pgr.gn{grid-template-columns:1fr 1fr}}
 @media print{
